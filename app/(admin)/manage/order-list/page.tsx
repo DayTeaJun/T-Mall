@@ -216,14 +216,16 @@ export default function AdminOrderList() {
                   }`}
                 >
                   <Image
-                    src={item.products.image_url ?? ""}
-                    alt={item.products.name}
+                    src={item.products?.image_url ?? ""}
+                    alt={item.products?.name ?? "상품 정보 없음"}
                     width={80}
                     height={80}
                     className="rounded border object-cover w-20 h-20"
                   />
                   <div className="flex flex-col sm:justify-center justify-start">
-                    <p className="font-medium">{item.products.name}</p>
+                    <p className="font-medium">
+                      {item.products?.name ?? "상품 정보 없음"}
+                    </p>
                     <p className="text-sm text-gray-500">
                       {item.price.toLocaleString()}원 · {item.quantity}개 ·
                       사이즈: {item.size}

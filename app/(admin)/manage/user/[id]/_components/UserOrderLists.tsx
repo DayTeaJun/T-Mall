@@ -8,15 +8,6 @@ import { useGetOrders } from "@/lib/queries/orders";
 import { useRouter } from "next/navigation";
 import { OrderListItem } from "@/types/product";
 
-interface OrderData {
-  id: string;
-  created_at: string;
-  user_id: string;
-  user_name: string | null;
-  email: string | null;
-  order_items: OrderListItem[];
-}
-
 interface UserOrderListsProps {
   userId: string;
 }
@@ -36,7 +27,7 @@ function UserOrderLists({ userId }: UserOrderListsProps) {
     );
   }
 
-  const orders = (data?.data as OrderData[]) || [];
+  const orders = data?.data ?? [];
   const totalCount = data?.count || 0;
   const pageCount = Math.ceil(totalCount / LIMIT);
 

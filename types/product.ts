@@ -136,3 +136,13 @@ export interface OrderListItem {
   delivery_status: string | null;
   products: OrderListProduct | null;
 }
+
+// 주문 목록(getOrders) 조회 결과 한 행
+export interface OrderRow {
+  id: string;
+  created_at: string;
+  user_id: string;
+  user_name: string | null;
+  email: string | null;
+  order_items: OrderListItem[];
+}

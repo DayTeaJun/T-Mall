@@ -2,7 +2,7 @@
 
 import { queryClient } from "@/components/providers/ReactQueryProvider";
 import { cancelOrderItem } from "@/lib/actions/checkout";
-import { OrderDetailsType } from "@/types/product";
+import { OrderDetailsType, OrderRow } from "@/types/product";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ export async function getOrders(
   page = 1,
   limit = 10,
   userLevel?: number,
-) {
+): Promise<{ data: OrderRow[]; count: number | null }> {
   const supabase = createBrowserSupabaseClient();
   const from = (page - 1) * limit;
   const to = from + limit - 1;
@@ -87,7 +87,7 @@ export async function getOrders(
 
   const { data, count, error } = await query;
   if (error) throw new Error(error.message);
-  return { data, count };
+  return { data: (data ?? []) as OrderRow[], count };
 }
 
 export function useGetOrders(

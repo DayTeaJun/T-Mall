@@ -251,15 +251,15 @@ export default function OrderList() {
                       <div className="flex items-start sm:items-center justify-between gap-3">
                         <div className="flex items-start sm:items-center gap-3 sm:gap-4">
                           <Image
-                            src={item.products.image_url ?? ""}
-                            alt={item.products.name}
+                            src={item.products?.image_url ?? ""}
+                            alt={item.products?.name ?? "상품 정보 없음"}
                             width={80}
                             height={80}
                             className="rounded border object-cover w-16 h-16 sm:w-20 sm:h-20"
                           />
                           <div className="flex flex-col gap-1 justify-center">
                             <p className="text-sm font-medium flex flex-wrap gap-1 items-center">
-                              {item.products.name}
+                              {item.products?.name ?? "상품 정보 없음"}
                               <span
                                 className={`text-xs font-bold rounded-full w-fit ${
                                   statusColors[
