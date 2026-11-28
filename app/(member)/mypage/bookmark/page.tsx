@@ -20,6 +20,7 @@ import React, { useEffect, useState } from "react"; // ← useEffect 추가
 import { toast } from "sonner";
 import Modal from "@/components/common/modal/Modal";
 import ReactPaginate from "react-paginate";
+import { Json } from "@/lib/config/supabase/types_db";
 
 type StockMap = Record<string, number>;
 
@@ -30,14 +31,6 @@ export interface Product {
   image_url: string | null;
   stock_by_size?: StockMap;
 }
-
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
 
 export interface FavoriteMapValue {
   product_id: string;
