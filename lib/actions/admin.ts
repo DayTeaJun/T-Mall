@@ -1,6 +1,10 @@
 "use server";
 
-import { CreateProductType, ProductUpdateType } from "@/types/product";
+import {
+  CreateProductType,
+  ProductUpdateType,
+  ProductListRow,
+} from "@/types/product";
 import { createActionSupabaseClient } from "../config/supabase/server/server";
 import { extractFilePathFromUrl } from "../utils/supabaseStorageUtils";
 import { createClient } from "@supabase/supabase-js";
@@ -269,7 +273,7 @@ export async function getMyProducts(
   query: string,
   page: number = 0,
   pageSize: number = 10,
-) {
+): Promise<{ products: ProductListRow[]; totalCount: number }> {
   const supabase = await createActionSupabaseClient();
   const from = page * pageSize;
   const to = from + pageSize - 1;
@@ -303,7 +307,10 @@ export async function getMyProducts(
   const { data, count, error } = await request;
 
   if (error) throw error;
-  return { products: data ?? [], totalCount: count ?? 0 };
+  return {
+    products: (data ?? []) as ProductListRow[],
+    totalCount: count ?? 0,
+  };
 }
 
 // 주문 배송상태 변경

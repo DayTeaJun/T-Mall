@@ -9,35 +9,10 @@ import ProductDelBtn from "./_components/ProductDelBtn";
 import { useMyProductsQuery } from "@/lib/queries/admin";
 import { ImageOff, Loader2, ShoppingBag } from "lucide-react";
 import Image from "next/image";
-import { Json } from "@/lib/config/supabase/types_db";
+import { ProductListRow } from "@/types/product";
 
 interface StockMapType {
   [size: string]: number | string | null | undefined;
-}
-
-interface ProductType {
-  category: string | null;
-  color: string | null;
-  created_at: string | null;
-  deleted: boolean;
-  deleted_at: string | null;
-  description: string | null;
-  gender: string | null;
-  id: string;
-  image_url: string | null;
-  name: string;
-  price: number;
-  rating_map: Json | null;
-  sales_count: number | null;
-  stock_by_size: Json;
-  subcategory: string | null;
-  tags: string[] | null;
-  total_stock: number | null;
-  updated_at: string | null;
-  user_id: string | null;
-  views: number;
-  // 등록자 닉네임 (products.user_id -> public_profiles FK 조인 결과)
-  public_profiles: { user_name: string | null } | null;
 }
 
 const PAGE_SIZE = 10;
@@ -62,7 +37,7 @@ export default function ProductListPage() {
   const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const getAvailableStock = (
-    stockBySize: ProductType["stock_by_size"],
+    stockBySize: ProductListRow["stock_by_size"],
   ): [string, number][] => {
     if (!stockBySize) return [];
 
