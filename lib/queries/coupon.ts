@@ -240,7 +240,7 @@ export function useGetMyUsedCoupons(
   };
 }
 
-interface CouponResponse {
+export interface CouponResponse {
   success: boolean;
   message: string;
 }

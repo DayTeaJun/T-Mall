@@ -6,7 +6,10 @@ import { Sparkles, Ticket, Check } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/config/supabase/client";
 import { toast } from "sonner";
 import { useAuthStore } from "@/lib/store/useAuthStore";
-import { useGetIsCouponDownloaded } from "@/lib/queries/coupon";
+import {
+  useGetIsCouponDownloaded,
+  CouponResponse,
+} from "@/lib/queries/coupon";
 import { queryClient } from "@/components/providers/ReactQueryProvider";
 
 export default function EventPage() {
@@ -18,11 +21,6 @@ export default function EventPage() {
   );
 
   const isDownloaded = Boolean(user && coupons !== null);
-
-  interface CouponResponse {
-    success: boolean;
-    message: string;
-  }
 
   const handleDownloadCoupon = async (couponCode: string) => {
     const { data, error } = await supabase.rpc("download_coupon", {
