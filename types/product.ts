@@ -33,10 +33,6 @@ export interface ProductUpdateType extends ProductType {
   oldDetailImageIds?: string[];
 }
 
-export interface ProductManageType extends ProductType {
-  created_at: string | null;
-}
-
 // products 목록(관리자/판매자) 조회 시 public_profiles(등록자 닉네임) 조인 결과
 export interface ProductListRow extends ProductType {
   public_profiles: { user_name: string | null } | null;

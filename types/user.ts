@@ -1,9 +1,3 @@
-export interface DefaultAddressType {
-  address: string;
-  detail_address: string | null;
-  postal_code: string;
-}
-
 export interface UserType {
   id: string;
   email: string;
@@ -15,7 +9,6 @@ export interface UserType {
   created_at?: string;
   updated_at?: string;
   last_login_at?: string;
-  default_address?: DefaultAddressType[] | null;
   address?: string;
 
   app_metadata?: {
