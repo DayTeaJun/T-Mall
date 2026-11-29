@@ -24,7 +24,7 @@ import { Json } from "@/lib/config/supabase/types_db";
 
 type StockMap = Record<string, number>;
 
-export interface Product {
+export interface BookmarkProductType {
   id: string;
   name: string;
   price: number;
@@ -114,11 +114,11 @@ export default function BookmarkPage() {
     });
   }, [favorites?.data]);
 
-  const getStockMap = (p: Product): StockMap => {
+  const getStockMap = (p: BookmarkProductType): StockMap => {
     return (p?.stock_by_size as StockMap) ?? {};
   };
 
-  const validateBeforeAdd = (p: Product) => {
+  const validateBeforeAdd = (p: BookmarkProductType) => {
     const stockBySize = getStockMap(p);
     const selectedSize = selectedSizeById[p.id] ?? "";
     const qty = quantityById[p.id] ?? 1;
@@ -312,7 +312,7 @@ export default function BookmarkPage() {
             </div>
 
             {favorites?.data.map((fav: FavoriteMapValue, i: number) => {
-              const p: Product = {
+              const p: BookmarkProductType = {
                 ...fav.products,
                 stock_by_size:
                   fav.products.stock_by_size &&

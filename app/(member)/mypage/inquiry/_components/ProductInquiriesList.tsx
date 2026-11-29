@@ -18,7 +18,7 @@ import {
 } from "@/lib/queries/inquiry";
 import Modal from "@/components/common/modal/Modal";
 
-export interface ProductInquiry {
+export interface ProductInquiryType {
   id: number; //
   user_id: string;
   user_name: string;
@@ -96,7 +96,7 @@ export default function ProductInquiriesList() {
 
   return (
     <div className="space-y-6 py-4 sm:py-2">
-      {inquiries.map((inquiry: ProductInquiry) => (
+      {inquiries.map((inquiry: ProductInquiryType) => (
         <div key={inquiry.id} className="border border-gray-200">
           <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between bg-gray-50 border-b border-gray-200 gap-3">
             <div className="flex items-center gap-3 sm:gap-4">

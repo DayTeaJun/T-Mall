@@ -9,7 +9,7 @@ import ReactPaginate from "react-paginate";
 import { useDelReview, useGetReviews } from "@/lib/queries/reviews";
 import Modal from "@/components/common/modal/Modal";
 
-export interface Review {
+export interface ReviewType {
   id: string;
   content: string;
   rating: number;
@@ -89,7 +89,7 @@ export default function MyReviewsList() {
 
   return (
     <div className="space-y-6 py-4 sm:py-2">
-      {reviews.map((review: Review) => (
+      {reviews.map((review: ReviewType) => (
         <div key={review.id} className="border border-gray-200">
           <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between bg-gray-50 border-b border-gray-200 gap-3">
             <div className="flex items-center gap-3 sm:gap-4">

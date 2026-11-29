@@ -20,7 +20,7 @@ const INQUIRY_TYPE_MAP: Record<string, string> = {
   AUTH: "계정",
 };
 
-export interface CustomerInquiry {
+export interface CustomerInquiryType {
   id: number;
   user_id: string | null;
   user_name?: string | null;
@@ -99,7 +99,7 @@ export default function CustomerInquiriesList() {
 
   return (
     <div className="space-y-6 py-4 sm:py-2">
-      {inquiries.map((inquiry: CustomerInquiry) => (
+      {inquiries.map((inquiry: CustomerInquiryType) => (
         <div key={inquiry.id} className="border border-gray-200">
           <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between bg-gray-50 border-b border-gray-200 gap-3">
             <div className="flex flex-col gap-3">
