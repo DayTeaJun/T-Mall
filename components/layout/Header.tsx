@@ -1,16 +1,14 @@
-import { Headset, Settings, SquareUserRound, Store, User } from "lucide-react";
+import { Headset } from "lucide-react";
 import Link from "next/link";
-import React from "react";
-import SignOutBtn from "../common/buttons/SignOutBtn";
-import { UserType } from "@/types/user";
+import React, { Suspense } from "react";
 import CartLinkBtn from "../common/buttons/CartLinkBtn";
 import SearchInput from "../common/searchInput/SearchInput";
 import SearchInput_M from "../common/searchInput/SearchInput_M";
 import CategoryDropdown_M from "../common/categoryDropdown/CategoryDropdown_M";
 import CategoryDropdown from "../common/categoryDropdown/CategoryDropdown";
-import SignInBtn from "../common/buttons/SignInBtn";
+import HeaderAuthSection from "./HeaderAuthSection";
 
-async function Header({ user }: { user: UserType | null }) {
+async function Header() {
   return (
     <header className="w-full fixed top-0 left-0 border-b-2 border-gray-100 bg-white z-50">
       <div className="w-full flex flex-col">
@@ -23,50 +21,9 @@ async function Header({ user }: { user: UserType | null }) {
               </Link>
             </h1>
 
-            {user ? (
-              <>
-                <SignOutBtn />
-
-                <Link
-                  href={`/mypage/profile`}
-                  className="text-black sm:flex gap-1 items-center hidden"
-                >
-                  <p className="text-[12px] sm:text-[14px]">마이페이지</p>
-                  <User size={16} />
-                </Link>
-
-                {user.level === 3 && (
-                  <Link
-                    href="/manage/dashboard"
-                    className="text-black sm:flex gap-1 items-center hidden"
-                  >
-                    <p className="text-[12px] sm:text-[14px]">관리자</p>
-                    <Settings size={16} />
-                  </Link>
-                )}
-
-                {user.level === 2 && (
-                  <Link
-                    href="/manage/dashboard"
-                    className="text-black sm:flex gap-1 items-center hidden"
-                  >
-                    <p className="text-[12px] sm:text-[14px]">판매자</p>
-                    <Store size={16} />
-                  </Link>
-                )}
-              </>
-            ) : (
-              <>
-                <SignInBtn />
-                <Link
-                  href="/signup"
-                  className="text-black flex gap-1 items-center"
-                >
-                  <p className="text-[12px] sm:text-[14px]">회원가입</p>
-                  <SquareUserRound size={16} className="hidden sm:block" />
-                </Link>
-              </>
-            )}
+            <Suspense fallback={null}>
+              <HeaderAuthSection />
+            </Suspense>
 
             <Link
               href="/inquiry"

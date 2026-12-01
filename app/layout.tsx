@@ -25,7 +25,7 @@ export default async function RootLayout({
         <ReactQueryClientProvider>
           <AuthProvider user={user}>
             <Toaster />
-            <LayoutSection user={user}>{children}</LayoutSection>
+            <LayoutSection>{children}</LayoutSection>
           </AuthProvider>
         </ReactQueryClientProvider>
       </body>
