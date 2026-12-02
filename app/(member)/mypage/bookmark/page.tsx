@@ -16,7 +16,7 @@ import {
   ShoppingCart,
   X,
 } from "lucide-react";
-import React, { useEffect, useState } from "react"; // ← useEffect 추가
+import React, { Suspense, useEffect, useState } from "react"; // ← useEffect 추가
 import { toast } from "sonner";
 import Modal from "@/components/common/modal/Modal";
 import ReactPaginate from "react-paginate";
@@ -56,6 +56,14 @@ const pickFirstAvailable = (stock: StockMap) => {
 };
 
 export default function BookmarkPage() {
+  return (
+    <Suspense fallback={null}>
+      <BookmarkPageInner />
+    </Suspense>
+  );
+}
+
+function BookmarkPageInner() {
   const { user } = useAuthStore();
   const router = useRouter();
   const searchParams = useSearchParams();

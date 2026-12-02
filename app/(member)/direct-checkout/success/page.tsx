@@ -1,13 +1,31 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { CheckoutItem } from "@/types/product";
 import { confirmOrder } from "@/lib/actions/checkout";
 
+function LoadingFallback() {
+  return (
+    <div className="flex flex-col justify-center items-center h-[60vh] text-gray-700">
+      <LoaderCircle size={48} className="animate-spin mb-4 text-blue-500" />
+      <p className="text-lg font-semibold">결제가 완료되었습니다.</p>
+      <p className="text-sm mt-2 text-gray-500">주문을 저장 중입니다...</p>
+    </div>
+  );
+}
+
 export default function CheckoutSuccessPage() {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <CheckoutSuccessContent />
+    </Suspense>
+  );
+}
+
+function CheckoutSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -74,11 +92,5 @@ export default function CheckoutSuccessPage() {
     processOrder();
   }, []);
 
-  return (
-    <div className="flex flex-col justify-center items-center h-[60vh] text-gray-700">
-      <LoaderCircle size={48} className="animate-spin mb-4 text-blue-500" />
-      <p className="text-lg font-semibold">결제가 완료되었습니다.</p>
-      <p className="text-sm mt-2 text-gray-500">주문을 저장 중입니다...</p>
-    </div>
-  );
+  return <LoadingFallback />;
 }

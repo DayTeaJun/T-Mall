@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import ResetPasswordForm from "./_components/ResetPasswordForm";
 
 function ResetPasswordPage() {
@@ -10,7 +11,9 @@ function ResetPasswordPage() {
         변경할 비밀번호를 입력해주세요.
       </p>
 
-      <ResetPasswordForm />
+      <Suspense fallback={null}>
+        <ResetPasswordForm />
+      </Suspense>
 
       <Link href="/signin" className="text-[14px] cursor-pointer underline">
         Cancel

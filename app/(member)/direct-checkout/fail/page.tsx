@@ -1,10 +1,19 @@
 "use client";
 
+import { Suspense } from "react";
 import { XCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 export default function CheckoutFailPage() {
+  return (
+    <Suspense fallback={null}>
+      <CheckoutFailPageInner />
+    </Suspense>
+  );
+}
+
+function CheckoutFailPageInner() {
   const searchParams = useSearchParams();
   const productIdFromParam = searchParams.get("productId") ?? "";
 

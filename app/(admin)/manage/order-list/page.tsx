@@ -7,11 +7,19 @@ import { useAuthStore } from "@/lib/store/useAuthStore";
 import { LoaderCircle, PackageX, RefreshCcw, Search, X } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import ReactPaginate from "react-paginate";
 import { toast } from "sonner";
 
 export default function AdminOrderList() {
+  return (
+    <Suspense fallback={null}>
+      <AdminOrderListInner />
+    </Suspense>
+  );
+}
+
+function AdminOrderListInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuthStore();

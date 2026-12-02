@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
@@ -15,6 +16,14 @@ import { toast } from "sonner";
 import { OrderItemType } from "@/types/product";
 
 export default function CheckoutDonePage() {
+  return (
+    <Suspense fallback={null}>
+      <CheckoutDonePageInner />
+    </Suspense>
+  );
+}
+
+function CheckoutDonePageInner() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId");
   const { data: order, isLoading } = useGetOrderDetails(orderId || "");

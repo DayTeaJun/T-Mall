@@ -1,7 +1,7 @@
 "use client";
 
 import { loadTossPayments, ANONYMOUS } from "@tosspayments/tosspayments-sdk";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import Modal from "@/components/common/modal/Modal";
@@ -29,6 +29,14 @@ type SelectedItem = {
 };
 
 export default function CheckoutPage() {
+  return (
+    <Suspense fallback={null}>
+      <CheckoutPageInner />
+    </Suspense>
+  );
+}
+
+function CheckoutPageInner() {
   const { user } = useAuthStore();
 
   const searchParams = useSearchParams();

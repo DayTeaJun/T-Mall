@@ -19,11 +19,19 @@ import {
   useUpdateCancelOrderItem,
 } from "@/lib/queries/orders";
 import { OrderItemType } from "@/types/product";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Modal from "@/components/common/modal/Modal";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 
 export default function OrderListPage() {
+  return (
+    <Suspense fallback={null}>
+      <OrderListPageInner />
+    </Suspense>
+  );
+}
+
+function OrderListPageInner() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId");
   const { user } = useAuthStore();

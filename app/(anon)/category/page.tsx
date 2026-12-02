@@ -1,12 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import ProductListView from "../search/_components/ProductListView";
 import SearchToolbar from "../search/_components/SearchToolbar";
 import { SIZE_OPTIONS_MAP } from "@/lib/constants/categories";
 
 export default function CategoryPage() {
+  return (
+    <Suspense fallback={null}>
+      <CategoryPageInner />
+    </Suspense>
+  );
+}
+
+function CategoryPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
 

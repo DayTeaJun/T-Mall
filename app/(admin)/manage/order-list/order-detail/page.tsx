@@ -17,13 +17,21 @@ import {
   useGetOrderDetails,
 } from "@/lib/queries/orders";
 import { OrderItemType } from "@/types/product";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Modal from "@/components/common/modal/Modal";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { updateDeliveryStatus } from "@/lib/actions/admin";
 import { queryClient } from "@/components/providers/ReactQueryProvider";
 
 export default function OrderListPage() {
+  return (
+    <Suspense fallback={null}>
+      <OrderListPageInner />
+    </Suspense>
+  );
+}
+
+function OrderListPageInner() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId");
   const { user } = useAuthStore();
