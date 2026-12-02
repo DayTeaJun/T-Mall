@@ -88,6 +88,13 @@ SEO가 되고 안 되고를 가르는 진짜 기준은 "정적(SSG)이냐 동적
 
 **홈(`/`) ISR 적용 시 영향**: 루트 레이아웃이 `getServerSession()`(= `headers()`)을 쓰는 한, 홈을 포함한 **앱의 모든 페이지**가 같은 이유로 SSG/ISR 선언이 무시되고 동적 렌더링으로 bail-out됩니다. 홈에 `export const revalidate`만 추가해서는 실제로 적용되지 않을 가능성이 큽니다 — 로그인 상태 표시처럼 세션이 필요한 부분을 레이아웃에서 분리해 `<Suspense>`로 감싸는 구조 변경이 먼저 필요할 수 있습니다(이른바 "부분적 사전 렌더링" 패턴). 이번 조사로 확인된 사실: 추론만으로 "위험하다/안전하다"를 판단하지 말고, 운영 빌드(`next build && next start`)로 직접 띄워 로그인/비로그인 두 세션의 응답을 비교해 검증해야 합니다.
 
+**2026-12-02 선행 작업 — 세션 읽기를 "형제"로 분리(커밋 `b565641`)**: 홈 ISR의 전제조건으로, 레이아웃이 세션을 직접 들고 있는 구조부터 풀었습니다.
+
+- **Header**: `Header.tsx`가 받던 `user` prop(RootLayout→LayoutSection→Header로 내려오던 것)을 없애고, 로그인/로그아웃 표시만 자체적으로 `getServerSession()`을 호출하는 `HeaderAuthSection.tsx`로 떼어내 `<Suspense fallback={null}>`로 감쌌습니다.
+- **AuthProvider**: `RootLayout`이 `AuthProvider`(Zustand `useAuthStore` 시딩용)를 위해 여전히 자체적으로 `await getServerSession()`을 호출하던 부분도 같은 방식으로 분리했습니다. 다만 `AuthProvider`는 `{children}`을 **감싸는 부모**였다는 점이 Header와 다른 포인트였습니다 — `AuthProvider`가 쓰는 `useAuthStore`는 React Context가 아니라 **모듈 레벨의 전역 Zustand 스토어**라서(트리 위치와 무관하게 어디서든 `useAuthStore()`로 같은 값을 읽음), `AuthProvider`가 `children`의 부모일 필요가 전혀 없었습니다(`return children`일 뿐 `Context.Provider`로 감싸는 게 아니었음). 그래서 `AuthProvider`를 세션을 직접 읽어오는 `AuthSync.tsx`로 감싸고, `RootLayout`에서 `{children}`을 감싸는 부모 자리가 아니라 **`LayoutSection`(페이지 본문)과 형제(sibling)**로 나란히 배치했습니다. 이렇게 하면 페이지 본문이 이 세션 읽기를 기다리지 않고 독립적으로 렌더링/스트리밍될 수 있습니다.
+- **깜빡임 실측**: 이 과정에서 "Suspense fallback을 안 보이게(스켈레톤 없이) 하면 얼마나 깜빡이나" 직접 테스트해봤습니다. `getServerSession()`은 헤더값만 읽어서(DB 왕복 없음) 거의 즉시 끝나 실제로는 깜빡임이 거의 안 보였고, 일부러 0.8초 지연을 넣어보니 그때는 fallback(빈 영역)이 뚜렷하게 보였습니다 — 깜빡임 여부는 Suspense 자체가 아니라 **그 안의 비동기 작업이 실제로 얼마나 느린지**에 달려있다는 걸 확인했습니다(지연 테스트 코드는 확인 후 제거).
+- **중요한 한계 — 이 작업만으로 ISR이 풀리는 건 아님**: Suspense로 감싸는 건 "그 부분이 끝날 때까지 형제가 안 기다리게"(스트리밍 타이밍)만 보장해줍니다. Next.js의 기본(PPR 없는) 모델에서는 "이 라우트를 렌더링하는 과정에서 Dynamic API(`cookies()`/`headers()`)가 어디서든 한 번이라도 불렸는가"로 라우트 전체의 정적/동적을 판단하기 때문에, Header나 AuthSync가 Suspense 안에 있어도 그 호출 자체는 여전히 일어나고 있어서 **라우트 전체가 여전히 동적으로 분류될 가능성이 있습니다.** 이 프로젝트의 `next.config.ts`에는 `experimental.ppr`이 켜져 있지 않습니다 — Suspense 경계를 기준으로 정적/동적을 실제로 나눠주는 건 PPR 기능이라, 이걸 켜지 않으면 지금 작업은 "스트리밍 성능 개선 + 다음 단계를 위한 구조 정리"일 뿐, "홈에 ISR이 실제로 적용된다"는 것까지는 아직 확인되지 않았습니다. **다음에 반드시 운영 빌드로 직접 검증 필요.**
+
 ### 쿠키 쓰기 실패 로그를 지웠다가, 로그인 실패를 조용히 삼킬 뻔한 수정
 
 `createServerSupabaseClient`의 쿠키 `set`/`remove`에 `console.log("error", error)`가 있었는데, 바로 옆 주석에 "Server Component에서 호출됐다면 무시해도 된다"고 적혀 있어서 그냥 로그만 지웠습니다. Server Component 렌더링 중엔 Next.js가 쿠키를 읽기 전용으로 강제해서 `set`이 항상 실패하는 게 정상 동작이고, 미들웨어가 이미 세션을 갱신해주니 무시해도 맞는 판단이었습니다.

@@ -9,21 +9,20 @@ import { getMyProfile } from "@/lib/actions/auth";
 
 interface Props {
   user: UserType | null;
-
-  children: React.ReactNode;
 }
 
-// 유저 인증 상태 변경, 이름 변경, 로그인 상태, 토큰 만료 등 이벤트 구독
-export default function AuthProvider({ user, children }: Props) {
+// 트리 어딘가(children을 감쌀 필요 없음, AuthSync가 형제로 렌더링)에서 실행만 되면
+// 되는 컴포넌트 — Zustand는 모듈 전역이라 어디서 setUser를 호출하든 구독자 전체가
+// 갱신됨. 유저 인증 상태 변경, 이름 변경, 로그인 상태, 토큰 만료 등 이벤트 구독.
+export default function AuthProvider({ user }: Props) {
   const supabase = createBrowserSupabaseClient();
   const router = useRouter();
 
   const { setUser } = useAuthStore();
 
   useEffect(() => {
-    // user prop은 루트 레이아웃의 쿠키 기반 세션 조회 결과라, /products/[id]처럼
-    // 정적으로 캐시되는 페이지에서는 "그 HTML이 만들어질 때"의 다른 유저(또는
-    // 빌드 시점의 null) 기준으로 굳어있을 수 있다. 실제 브라우저 세션(로컬 저장소
+    // user prop은 AuthSync의 서버 측 세션 조회 결과. 혹시 그 사이 세션이 바뀌었거나
+    // (다른 탭 로그아웃 등) 어긋나는 경우를 대비해, 실제 브라우저 세션(로컬 저장소
     // 읽기라 서버 왕복 없음)과 비교해 다를 때만 진짜 프로필을 다시 불러와 보정한다.
     const syncUser = async () => {
       const {
@@ -76,5 +75,5 @@ export default function AuthProvider({ user, children }: Props) {
     };
   }, [supabase, router, setUser, user]);
 
-  return children;
+  return null;
 }
