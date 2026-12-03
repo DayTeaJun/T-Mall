@@ -24,6 +24,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -62,6 +63,7 @@ export type Database = {
           room_id: number
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -102,6 +104,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_id?: string | null
           closed_at?: string | null
@@ -155,6 +158,7 @@ export type Database = {
           name: string
           total_quantity: number
         }
+        ComputedFields: never
         Insert: {
           coupon_code?: string | null
           created_at?: string
@@ -197,6 +201,7 @@ export type Database = {
           receiver_phone: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           address_name: string
@@ -247,6 +252,7 @@ export type Database = {
           product_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           metadata?: Json | null
@@ -304,6 +310,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_id?: string | null
           answer_content?: string | null
@@ -361,6 +368,40 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          is_read: boolean
+          link: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          link?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          link?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           delivery_status: string | null
@@ -372,6 +413,7 @@ export type Database = {
           quantity: number
           size: string | null
         }
+        ComputedFields: never
         Insert: {
           delivery_status?: string | null
           id?: string
@@ -429,6 +471,7 @@ export type Database = {
           request: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coupon_id?: string | null
           created_at?: string | null
@@ -485,6 +528,7 @@ export type Database = {
           product_id: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -522,6 +566,7 @@ export type Database = {
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           admin_id?: string | null
           answer_content?: string | null
@@ -610,6 +655,7 @@ export type Database = {
           user_id: string | null
           views: number
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           color?: string | null
@@ -684,6 +730,7 @@ export type Database = {
           review_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -733,6 +780,7 @@ export type Database = {
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -790,6 +838,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coupon_id: string
           created_at?: string
@@ -830,6 +879,7 @@ export type Database = {
           updated_at: string | null
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string
           created_at?: string | null
@@ -869,6 +919,7 @@ export type Database = {
           product_name: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "order_items_product_id_fkey"
@@ -903,6 +954,7 @@ export type Database = {
           user_id: string | null
           user_name: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "orders_user_id_fkey"
@@ -926,6 +978,7 @@ export type Database = {
           profile_image_url: string | null
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string | null
           profile_image_url?: string | null
@@ -942,6 +995,7 @@ export type Database = {
         Row: {
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           user_name?: string | null
         }
@@ -977,6 +1031,7 @@ export type Database = {
           user_id: string | null
           views: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "products_user_id_user_table_fkey"
@@ -1008,7 +1063,10 @@ export type Database = {
           success: boolean
         }[]
       }
-      delete_old_closed_chats: { Args: never; Returns: undefined }
+      delete_old_closed_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       delete_order: { Args: { p_order_id: string }; Returns: undefined }
       delete_product: {
         Args: { target_product_id: string }
@@ -1057,7 +1115,7 @@ export type Database = {
         Returns: undefined
       }
       increment_product_views: { Args: { p_id: string }; Returns: number }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_inquiries: {
         Args: {
           p_limit: number
@@ -1098,6 +1156,10 @@ export type Database = {
       toggle_review_helpful: {
         Args: { p_review_id: string; p_user_id: string }
         Returns: Json
+      }
+      update_delivery_status: {
+        Args: { p_order_item_id: string; p_status: string }
+        Returns: undefined
       }
       use_coupon: { Args: { p_user_coupon_id: string }; Returns: undefined }
     }

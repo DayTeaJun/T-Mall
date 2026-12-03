@@ -7,6 +7,7 @@ import SearchInput_M from "../common/searchInput/SearchInput_M";
 import CategoryDropdown_M from "../common/categoryDropdown/CategoryDropdown_M";
 import CategoryDropdown from "../common/categoryDropdown/CategoryDropdown";
 import HeaderAuthSection from "./HeaderAuthSection";
+import NotificationLinkBtn from "../common/buttons/NotificationLinkBtn";
 
 async function Header() {
   return (
@@ -52,7 +53,8 @@ async function Header() {
               <SearchInput />
             </div>
 
-            <div className="hidden sm:block flex-shrink-0">
+            <div className="hidden sm:flex items-center gap-2 flex-shrink-0">
+              <NotificationLinkBtn />
               <CartLinkBtn />
             </div>
           </nav>

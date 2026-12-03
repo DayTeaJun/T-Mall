@@ -320,10 +320,11 @@ export async function updateDeliveryStatus(
 ) {
   const supabase = await createActionSupabaseClient();
 
-  const { error } = await supabase
-    .from("order_items")
-    .update({ delivery_status: status })
-    .eq("id", orderItemId);
+  // 배송상태 변경 + 주문자 알림 생성을 하나의 트랜잭션으로 처리(DB 함수)
+  const { error } = await supabase.rpc("update_delivery_status", {
+    p_order_item_id: orderItemId,
+    p_status: status,
+  });
 
   if (error) throw new Error(error.message);
   return true;
