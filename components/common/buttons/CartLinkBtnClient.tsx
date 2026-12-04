@@ -3,16 +3,14 @@
 import { ShoppingCart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useAuthStore } from "@/lib/store/useAuthStore";
-import { useProductAllCart } from "@/lib/queries/products";
 
-export default function CartLinkBtnClient() {
+type Props = {
+  cartCount: number;
+  isLoggedIn: boolean;
+};
+
+export default function CartLinkBtnClient({ cartCount, isLoggedIn }: Props) {
   const router = useRouter();
-  const { user } = useAuthStore();
-  const { data: cartItems } = useProductAllCart(user?.id ?? "");
-
-  const isLoggedIn = !!user;
-  const cartCount = cartItems?.length ?? 0;
 
   const handleClick = () => {
     if (isLoggedIn) {
