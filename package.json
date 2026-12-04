@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test:e2e": "set PATH=C:\\Users\\정준영\\.nvm\\versions\\node\\v20.19.2\\bin;%PATH% && playwright test",
     "generate-types": "npx supabase gen types typescript --linked --schema public > lib/config/supabase/types_db.ts",
     "recompress-images:dry": "node scripts/recompress-images.mjs --dry-run",
     "recompress-images": "node scripts/recompress-images.mjs"
@@ -41,10 +42,12 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^18.0.10",
     "eslint": "^9",
     "eslint-config-next": "15.3.1",
     "eslint-config-prettier": "^10.1.2",

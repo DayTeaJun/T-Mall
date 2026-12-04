@@ -95,6 +95,40 @@ SEO가 되고 안 되고를 가르는 진짜 기준은 "정적(SSG)이냐 동적
 - **깜빡임 실측**: 이 과정에서 "Suspense fallback을 안 보이게(스켈레톤 없이) 하면 얼마나 깜빡이나" 직접 테스트해봤습니다. `getServerSession()`은 헤더값만 읽어서(DB 왕복 없음) 거의 즉시 끝나 실제로는 깜빡임이 거의 안 보였고, 일부러 0.8초 지연을 넣어보니 그때는 fallback(빈 영역)이 뚜렷하게 보였습니다 — 깜빡임 여부는 Suspense 자체가 아니라 **그 안의 비동기 작업이 실제로 얼마나 느린지**에 달려있다는 걸 확인했습니다(지연 테스트 코드는 확인 후 제거).
 - **중요한 한계 — 이 작업만으로 ISR이 풀리는 건 아님**: Suspense로 감싸는 건 "그 부분이 끝날 때까지 형제가 안 기다리게"(스트리밍 타이밍)만 보장해줍니다. Next.js의 기본(PPR 없는) 모델에서는 "이 라우트를 렌더링하는 과정에서 Dynamic API(`cookies()`/`headers()`)가 어디서든 한 번이라도 불렸는가"로 라우트 전체의 정적/동적을 판단하기 때문에, Header나 AuthSync가 Suspense 안에 있어도 그 호출 자체는 여전히 일어나고 있어서 **라우트 전체가 여전히 동적으로 분류될 가능성이 있습니다.** 이 프로젝트의 `next.config.ts`에는 `experimental.ppr`이 켜져 있지 않습니다 — Suspense 경계를 기준으로 정적/동적을 실제로 나눠주는 건 PPR 기능이라, 이걸 켜지 않으면 지금 작업은 "스트리밍 성능 개선 + 다음 단계를 위한 구조 정리"일 뿐, "홈에 ISR이 실제로 적용된다"는 것까지는 아직 확인되지 않았습니다. **다음에 반드시 운영 빌드로 직접 검증 필요.**
 
+**2026-12-04 운영 빌드로 직접 검증 — 결론: 현재 구조로는 ISR 불가능(확정)**: `git worktree`로 임시 환경(`tea-mall-isr-check`)을 만들어 홈에 `export const revalidate = 60`을 추가하고 `next build`를 실제로 돌려봤습니다.
+
+- **1차 결과**: 홈(`/`)을 포함해 **모든 라우트가 예외 없이 `ƒ (Dynamic) server-rendered on demand`**로 나옴 — 데이터 조회가 전혀 없는 `/policy/privacy`, `/policy/terms` 같은 순수 정적 페이지까지도.
+- **인과관계 직접 검증**: Header의 `HeaderAuthSection`과 `AuthSync`(둘 다 Suspense로 격리된 상태)를 코드에서 완전히 제거하고 다시 빌드해도 **여전히 모든 라우트가 동적**이었음 — 이 세션 읽기들이 유일한 원인이 아니었다는 뜻.
+- **진짜 원인 추가 발견**: `components/common/buttons/CartLinkBtn.tsx`(Header가 모든 페이지에서 렌더링하는 장바구니 아이콘)가 `<Suspense>` 없이 `createServerSupabaseClient()` → `cookies()`를 직접 호출하고 있었음. 이 컴포넌트도 Suspense로 감싸고 Header/AuthSync를 전부 복구한 뒤 다시 빌드해도 **여전히 모든 라우트가 동적**으로 나옴.
+- **최종 결론**: PPR이 꺼진 상태에서는 **Suspense로 몇 개를 감싸든 소용없음** — 트리 안에 Dynamic API(`cookies()`/`headers()`) 호출이 하나라도 있으면 그 라우트 전체가 동적으로 강제되고, 이 규칙은 Suspense 경계를 무시합니다(이론으로만 알던 걸 직접 재현해서 확정). Header(모든 페이지에 공통으로 들어가는 전역 레이아웃 조각)에 로그인 표시와 장바구니 카운트 둘 다 쿠키 기반 서버 조회가 있는 한, **이 앱의 어떤 페이지도 PPR 없이는 정적/ISR이 될 수 없음** — 홈만의 문제가 아니라 구조적 문제입니다.
+
+**CartLinkBtn 클라이언트 전환 시도와 롤백 (커밋 `368e056` → `5c81a7c`)**: 위 결론에 따라 Header 트리의 쿠키 읽기를 없애려고, `CartLinkBtn`을 서버 컴포넌트에서 클라이언트 컴포넌트로 바꿔(`useAuthStore` + `useProductAllCart`로 직접 조회) 시도했습니다.
+
+- 서버가 미리 계산해서 내려주던 값을 클라이언트가 마운트 후 fetch하는 구조로 바뀌면서, **전에는 없던 깜빡임**(로그인/장바구니 표시가 잠깐 비로그인처럼 보였다가 바뀌는 현상)이 새로 생겼습니다.
+- `HeaderAuthSection`도 같은 이유로 클라이언트 전환하고, zustand `persist` 미들웨어로 localStorage 캐싱을 시도했습니다 — `skipHydration: true` + 수동 `rehydrate()` 방식과, `skipHydration` 없이 기본 자동 하이드레이션에 맡기는 방식 두 가지를 다 시도했지만 둘 다 깜빡임을 없애지 못했습니다.
+- **원인**: zustand의 `persist`는 Next.js 같은 SSR 환경에서 서버/클라이언트 첫 렌더가 달라지는 하이드레이션 불일치를 피하려고, 캐시된 값을 **컴포넌트가 마운트된 후(effect 타이밍)**에야 적용하도록 설계되어 있습니다. 그래서 첫 페인트는 항상 기본값(비로그인처럼 보이는 상태)으로 뜨고, 그 다음에야 캐시값으로 바뀌는 게 구조적으로 불가피했습니다.
+- **결론**: `CartLinkBtn`/`HeaderAuthSection`/`useAuthStore` 변경을 전부 롤백했습니다. "레이아웃 일부는 캐시, 일부는 요청마다 다르게"를 손으로 흉내내는 건 PPR(또는 그 후속인 Cache Components) 없이는 깜빡임 없이 구현하기 어렵습니다 — 이게 바로 Next.js가 그 기능들을 만든 이유라는 걸 직접 겪으며 확인했습니다.
+
+**다음 방향: Next.js 16 업그레이드 + `use cache`(아직 착수 전)**: Next 15의 `experimental.ppr`은 여전히 실험적("프로덕션 비권장")이지만, Next 16(2025년 10월 출시)에서 **Cache Components**(`cacheComponents: true` + `use cache` 디렉티브)로 안정화됐습니다. 이 모델은 "라우트 전체가 동적이냐 정적이냐"가 아니라 "이 함수/컴포넌트를 캐시하겠다"를 명시적으로 지정하는 구조라, Header가 쿠키를 읽어도 홈의 캐시 가능한 부분은 별도로 캐시될 수 있습니다 — 지금까지 겪은 문제를 프레임워크 차원에서 해결해줍니다. 다만 메이저 버전 업그레이드라 결제(Toss)/인증/채팅까지 포함한 전체 회귀 테스트가 필요하고, 이 프로젝트엔 자동화 테스트가 전무했어서 Playwright 스모크 테스트(`tests/signin.spec.ts`)부터 먼저 구축했습니다. 업그레이드 자체는 아직 착수 전입니다.
+
+**부수적으로 발견한 버그(수정 완료, 커밋 `868ca4d`)**: 이 ISR 검증 과정에서 `next build` 자체가 ISR과 무관하게 실패하던 버그를 발견했습니다 — `useSearchParams()`를 `<Suspense>` 없이 호출하는 페이지가 15개 있어서 프로덕션 빌드가 전혀 되지 않는 상태였습니다(Vercel에 새로 배포하면 빌드가 실패했을 버그). 전부 내부 컴포넌트로 분리 후 `<Suspense fallback={null}>`로 감싸서 수정했습니다.
+
+### Next.js 16 업그레이드를 위한 안전망 — Playwright E2E 스모크 테스트 도입
+
+이 프로젝트는 자동화 테스트가 전무한 상태였습니다. ISR 문제를 풀려면 결제(Toss)/인증/채팅까지 포함한 메이저 버전(Next.js 16) 업그레이드가 필요한데, 안전망 없이 바로 올리는 건 위험해서 먼저 최소한의 E2E 스모크 테스트부터 구축했습니다.
+
+**구성한 것**: `@playwright/test` + `dotenv`를 devDependencies로 추가, `playwright.config.ts`(`.env.test`에서 테스트 계정 정보를 읽어 `baseURL`로 사용), `tests/signin.spec.ts`(로그인 → 헤더에 "마이페이지" 노출 확인), `package.json`에 `test:e2e` 스크립트, `.gitignore`에 `test-results/`/`playwright-report/` 추가. 테스트 계정은 실제 서비스 계정과 분리하고 비밀번호는 `.env.test`(git 제외)로 분리했습니다.
+
+**발견한 문제 1 — dev 모드에서 테스트하면 안 됨**: `next dev`로 띄운 서버에 대해 테스트를 돌리니 `Failed to find Server Action "<hash>". This request might be from an older or newer deployment.` 에러로 로그인이 실패했습니다. 수동 로그인은 정상 작동해서 계정 문제가 아님을 먼저 확인했고, 원인은 이 세션 동안 수많은 파일을 고치며 dev 서버가 반복적으로 핫 리로드되면서, 페이지에 임베드된 Server Action ID와 서버의 현재 액션 레지스트리가 어긋난 것으로 판단됩니다. **해결**: 운영 빌드(`next build && next start -p 3102`)로 띄운 서버를 대상으로 테스트하도록 전환 — 통과함. 평소 간단한 확인은 `next dev`로도 보통 괜찮지만, 업그레이드 검증처럼 신뢰도가 중요한 순간에는 운영 빌드로 테스트하는 걸 기본으로 합니다.
+
+**발견한 문제 2 — Playwright는 Node 20+ 필요**: 이 프로젝트의 기본 Node는 nvm으로 관리되는 18.18.2인데, Playwright 최신 버전은 Node 20 미만에서 실행 자체가 막힙니다(경고가 아니라 하드 블록). Mac/Linux의 nvm에는 `nvm exec <버전> <명령어>`처럼 전역 설정을 안 바꾸고 "이번 한 번만 다른 버전"으로 실행하는 기능이 있는데, Windows용 nvm(nvm-windows)에는 이 기능이 없습니다. 그래서:
+- `.nvmrc`(`20.19.2`)를 추가해 이 프로젝트가 필요로 하는 버전을 명시(나중에 기본 Node를 올리기로 하면 `nvm use` 한 줄로 전환 가능)
+- 당장은 전역 기본값을 바꾸지 않기로 하고, `test:e2e` 스크립트 자체에 Node 20 경로를 `PATH`에 임시로 끼워넣는 방식으로 우회(이 머신의 절대경로라 다른 기기에서는 경로를 맞게 고쳐야 함 — 완전히 포터블한 해법은 아니고, 결국 기본 Node를 20으로 올리는 게 제일 깔끔한 정리)
+
+**결과**: 운영 빌드 기준으로 로그인 스모크 테스트 통과 확인. 이후 Next.js 16 업그레이드를 진행할 때 이 테스트로 핵심 로그인 플로우가 깨지지 않았는지 최소한의 확인이 가능해졌습니다.
+
+**미착수(다음에 할 일)**: GitHub Actions로 이 테스트를 CI에서 자동 실행하고 README에 상태 배지 추가하는 것 — 아직 안 함.
+
 ### 쿠키 쓰기 실패 로그를 지웠다가, 로그인 실패를 조용히 삼킬 뻔한 수정
 
 `createServerSupabaseClient`의 쿠키 `set`/`remove`에 `console.log("error", error)`가 있었는데, 바로 옆 주석에 "Server Component에서 호출됐다면 무시해도 된다"고 적혀 있어서 그냥 로그만 지웠습니다. Server Component 렌더링 중엔 Next.js가 쿠키를 읽기 전용으로 강제해서 `set`이 항상 실패하는 게 정상 동작이고, 미들웨어가 이미 세션을 갱신해주니 무시해도 맞는 판단이었습니다.
