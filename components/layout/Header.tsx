@@ -1,7 +1,7 @@
 import { Headset } from "lucide-react";
 import Link from "next/link";
 import React, { Suspense } from "react";
-import CartLinkBtn from "../common/buttons/CartLinkBtn";
+import CartLinkBtnClient from "../common/buttons/CartLinkBtnClient";
 import SearchInput from "../common/searchInput/SearchInput";
 import SearchInput_M from "../common/searchInput/SearchInput_M";
 import CategoryDropdown_M from "../common/categoryDropdown/CategoryDropdown_M";
@@ -53,7 +53,7 @@ async function Header() {
             </div>
 
             <div className="hidden sm:block flex-shrink-0">
-              <CartLinkBtn />
+              <CartLinkBtnClient />
             </div>
           </nav>
         </div>
