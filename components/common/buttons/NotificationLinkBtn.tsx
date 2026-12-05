@@ -29,7 +29,7 @@ export default function NotificationLinkBtn() {
     >
       <BellRing size={20} />
       {unreadCount > 0 && (
-        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full min-w-[16px] h-[16px] flex items-center justify-center px-1 font-bold leading-[16px] animate-pulse">
+        <span className="absolute top-0 right-0 bg-red-500 text-white text-[9px] rounded-full min-w-[12px] h-[12px] flex items-center justify-center px-0 font-bold leading-[12px]">
           {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       )}

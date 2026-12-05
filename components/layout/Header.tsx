@@ -33,6 +33,8 @@ async function Header() {
               <p className="text-[12px] sm:text-[14px]">고객센터</p>
               <Headset size={16} className="hidden sm:block" />
             </Link>
+
+            <NotificationLinkBtn />
           </div>
         </div>
 
@@ -53,8 +55,7 @@ async function Header() {
               <SearchInput />
             </div>
 
-            <div className="hidden sm:flex items-center gap-2 flex-shrink-0">
-              <NotificationLinkBtn />
+            <div className="hidden sm:block flex-shrink-0">
               <CartLinkBtn />
             </div>
           </nav>
