@@ -1,6 +1,12 @@
 # 👕 T-Mall - 패션 온라인 쇼핑몰
 
 <p align="center">
+  <a href="https://github.com/DayTeaJun/T-Mall/actions/workflows/e2e.yml">
+    <img src="https://github.com/DayTeaJun/T-Mall/actions/workflows/e2e.yml/badge.svg" alt="E2E Tests">
+  </a>
+</p>
+
+<p align="center">
   <br>
   <img src="./public/main_1.jpg" width="600">
   <br>
