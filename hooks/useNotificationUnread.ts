@@ -5,6 +5,7 @@ import { createBrowserSupabaseClient } from "@/lib/config/supabase/client";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useNotificationStore } from "@/lib/store/useNotificationStore";
+import { queryClient } from "@/components/providers/ReactQueryProvider";
 
 const supabase = createBrowserSupabaseClient();
 
@@ -61,6 +62,7 @@ const ensureSubscription = async (userId: string) => {
       },
       async () => {
         await fetchUnreadCount(userId);
+        queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
       },
     )
     .subscribe((status, err) => {
@@ -107,7 +109,25 @@ export function useNotificationUnread() {
     if (error) {
       console.error("❌ 알림 읽음 처리 실패:", error);
     }
+    queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
   };
 
-  return { unreadCount, markAllRead };
+  const markOneRead = async (notificationId: string) => {
+    if (!user?.id) return;
+
+    const { error } = await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("id", notificationId);
+
+    if (error) {
+      console.error("❌ 알림 읽음 처리 실패:", error);
+      return;
+    }
+
+    await fetchUnreadCount(user.id);
+    queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+  };
+
+  return { unreadCount, markAllRead, markOneRead };
 }

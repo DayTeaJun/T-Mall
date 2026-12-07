@@ -1051,6 +1051,10 @@ export type Database = {
       }
     }
     Functions: {
+      answer_product_inquiry: {
+        Args: { p_content: string; p_inquiry_id: number }
+        Returns: undefined
+      }
       can_view_buyer_profile: {
         Args: { target_user_id: string }
         Returns: boolean

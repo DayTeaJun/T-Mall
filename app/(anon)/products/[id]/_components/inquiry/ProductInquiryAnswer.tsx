@@ -65,19 +65,15 @@ function ProductInquiryAnswer(inquiry: Props) {
     }
 
     const supabase = createBrowserSupabaseClient();
-    const now = new Date().toISOString();
 
     try {
-      const { error } = await supabase
-        .from("product_inquiry")
-        .update({
-          admin_id: user.id,
-          answer_content: content,
-          // 최초 답변 시각(answered_at)은 그대로 두고, 수정일 때만 updated_at을 기록
-          // (reviews.updated_at과 같은 규칙: 수정 전엔 null, 수정해야만 값이 들어감)
-          ...(isFirstAnswer ? { answered_at: now } : { updated_at: now }),
-        })
-        .eq("id", inquiry.inquiry_id);
+      // 답변 등록/수정 + (최초 답변이면) 알림 생성까지 한 트랜잭션으로 처리하는
+      // DB 함수. 권한 체크(관리자 또는 해당 상품의 판매자인지)도 이 함수 안에서
+      // 다시 검증하므로, 위 canAnswer는 화면 분기용일 뿐 실제 보안 경계는 아님.
+      const { error } = await supabase.rpc("answer_product_inquiry", {
+        p_inquiry_id: inquiry.inquiry_id,
+        p_content: content,
+      });
 
       if (error) throw error;
 
