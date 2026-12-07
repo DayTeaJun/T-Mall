@@ -71,46 +71,53 @@ const getCachedProductDetail = unstable_cache(
       console.error("리뷰 초기 데이터 조회 오류:", initialReviewsError);
     }
 
-    const {
-      data: initialInquiries,
-      count: initialInquiryCount,
-      error: initialInquiriesError,
-    } = await publicSupabase
-      .from("product_inquiry")
-      .select(
-        `
-        id,
-        user_id,
-        user_name,
-        created_at,
-        content,
-        answer_content,
-        answered_at,
-        updated_at,
-        admin_id
-      `,
-        { count: "exact" },
-      )
-      .eq("product_id", id)
-      .order("created_at", { ascending: false })
-      .range(0, INQUIRY_PAGE_SIZE - 1);
-
-    if (initialInquiriesError) {
-      console.error("문의 초기 데이터 조회 오류:", initialInquiriesError);
-    }
-
     return {
       product,
       detailImages: detailImages ?? [],
       initialReviews: initialReviews ?? [],
       initialReviewCount: initialReviewCount ?? 0,
-      initialInquiries: initialInquiries ?? [],
-      initialInquiryCount: initialInquiryCount ?? 0,
     };
   },
   ["product-detail"],
   { revalidate: 60 },
 );
+
+// 상품문의는 "새 질문이 올라오면 바로 보여야 하는" 데이터라 위 60초 캐시에
+// 묶어두면 답변이 늦어진다. 캐시 없이 매 요청마다 최신 상태로 조회한다.
+async function getProductInquiries(id: string) {
+  const {
+    data: initialInquiries,
+    count: initialInquiryCount,
+    error: initialInquiriesError,
+  } = await publicSupabase
+    .from("product_inquiry")
+    .select(
+      `
+      id,
+      user_id,
+      user_name,
+      created_at,
+      content,
+      answer_content,
+      answered_at,
+      updated_at,
+      admin_id
+    `,
+      { count: "exact" },
+    )
+    .eq("product_id", id)
+    .order("created_at", { ascending: false })
+    .range(0, INQUIRY_PAGE_SIZE - 1);
+
+  if (initialInquiriesError) {
+    console.error("문의 초기 데이터 조회 오류:", initialInquiriesError);
+  }
+
+  return {
+    initialInquiries: initialInquiries ?? [],
+    initialInquiryCount: initialInquiryCount ?? 0,
+  };
+}
 
 export async function generateMetadata({
   params,
@@ -164,17 +171,12 @@ export default async function ProductDetailPage({
   // 매 요청마다 실제 요청 쿠키 기준으로 렌더링되므로, 캐시된 HTML에 다른
   // 방문자의 로그인 정보가 섞여 나가는 문제가 없다. 공개 데이터 조회
   // 자체는 getCachedProductDetail 안에서 60초짜리 캐시로 처리한다.
-  const detail = await getCachedProductDetail(id);
+  const [detail, { initialInquiries, initialInquiryCount }] =
+    await Promise.all([getCachedProductDetail(id), getProductInquiries(id)]);
   if (!detail) return notFound();
 
-  const {
-    product,
-    detailImages,
-    initialReviews,
-    initialReviewCount,
-    initialInquiries,
-    initialInquiryCount,
-  } = detail;
+  const { product, detailImages, initialReviews, initialReviewCount } =
+    detail;
 
   const hasDiscount =
     product.original_price && product.original_price > product.price;
