@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, MessageCircleQuestion, Truck } from "lucide-react";
+import { BellRing, MessageCircleQuestion, Truck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -41,6 +41,14 @@ export default function NotificationLinkBtn() {
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
       router.push(notification.link);
     }
+  };
+
+  const handleMarkReadClick = async (
+    e: React.MouseEvent,
+    notificationId: string,
+  ) => {
+    e.stopPropagation();
+    await markOneRead(notificationId);
   };
 
   return (
@@ -86,10 +94,13 @@ export default function NotificationLinkBtn() {
                 notifications.map((notification) => {
                   const Icon = getNotificationIcon(notification.type);
                   return (
-                    <li key={notification.id}>
+                    <li
+                      key={notification.id}
+                      className="flex items-start border-b border-gray-50 last:border-b-0"
+                    >
                       <button
                         onClick={() => handleItemClick(notification)}
-                        className="w-full flex items-start gap-2 px-4 py-3 hover:bg-gray-50 text-left cursor-pointer border-b border-gray-50 last:border-b-0"
+                        className="flex-1 min-w-0 flex items-start gap-2 px-4 py-3 hover:bg-gray-50 text-left cursor-pointer"
                       >
                         <Icon
                           size={16}
@@ -111,9 +122,14 @@ export default function NotificationLinkBtn() {
                             )}
                           </p>
                         </div>
-                        {!notification.is_read && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0 mt-1.5" />
-                        )}
+                      </button>
+
+                      <button
+                        onClick={(e) => handleMarkReadClick(e, notification.id)}
+                        aria-label="읽음 처리"
+                        className="p-3 text-gray-400 hover:text-gray-700 cursor-pointer shrink-0"
+                      >
+                        <X size={14} />
                       </button>
                     </li>
                   );
