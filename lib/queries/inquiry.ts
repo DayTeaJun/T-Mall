@@ -171,41 +171,30 @@ export const usePostInquiryMutation = () => {
   });
 };
 
-export const postInquiryComment = async (
-  userId: string,
-  inquiryId: number,
-  comment: string,
-) => {
+export const postInquiryComment = async (inquiryId: number, comment: string) => {
   const supabase = createBrowserSupabaseClient();
 
-  const { data, error } = await supabase
-    .from("inquiries")
-    .update({
-      answer_content: comment.trim(),
-      answered_at: new Date().toISOString(),
-      admin_id: userId || null,
-      status: "ANSWERED",
-    })
-    .eq("id", inquiryId);
+  // 답변 등록/수정 + (최초 답변이면) 알림 생성까지 한 트랜잭션으로 처리하는
+  // DB 함수. 권한 체크(관리자인지)도 이 함수 안에서 다시 검증한다.
+  const { error } = await supabase.rpc("answer_inquiry", {
+    p_inquiry_id: inquiryId,
+    p_content: comment.trim(),
+  });
 
   if (error) {
     throw new Error(error.message);
   }
-
-  return data;
 };
 
 export const usePostInquiryCommentMutation = () => {
   const { mutate, isPending } = useMutation({
     mutationFn: ({
-      userId,
       inquiryId,
       comment,
     }: {
-      userId: string;
       inquiryId: number;
       comment: string;
-    }) => postInquiryComment(userId, inquiryId, comment),
+    }) => postInquiryComment(inquiryId, comment),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["inquiries"] });
       toast.success("답변이 성공적으로 등록되었습니다.");
@@ -228,19 +217,16 @@ export const updateInquiryComment = async (
 ) => {
   const supabase = createBrowserSupabaseClient();
 
-  const { data, error } = await supabase
-    .from("inquiries")
-    .update({
-      answer_content: comment.trim(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", inquiryId);
+  // 등록과 동일한 answer_inquiry RPC를 호출 - 이미 answer_content가 채워진
+  // 상태라 함수 내부에서 "수정"으로 분기되어 updated_at만 갱신되고 알림은 안 간다.
+  const { error } = await supabase.rpc("answer_inquiry", {
+    p_inquiry_id: inquiryId,
+    p_content: comment.trim(),
+  });
 
   if (error) {
     throw new Error(error.message);
   }
-
-  return data;
 };
 
 export const useUpdateInquiryCommentMutation = () => {

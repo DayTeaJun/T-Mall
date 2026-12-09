@@ -1051,6 +1051,10 @@ export type Database = {
       }
     }
     Functions: {
+      answer_inquiry: {
+        Args: { p_content: string; p_inquiry_id: number }
+        Returns: undefined
+      }
       answer_product_inquiry: {
         Args: { p_content: string; p_inquiry_id: number }
         Returns: undefined

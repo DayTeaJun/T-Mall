@@ -41,13 +41,8 @@ export default function CommentSection({ inquiry }: CommentSectionProps) {
       toast.warning("답변 내용을 입력해주세요.");
       return;
     }
-    if (!user?.id) {
-      toast.error("로그인이 필요합니다.");
-      return;
-    }
-
     postComment(
-      { userId: user.id, inquiryId: inquiry.id, comment },
+      { inquiryId: inquiry.id, comment },
       {
         onSuccess: () => setComment(""),
       },

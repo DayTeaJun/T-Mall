@@ -14,6 +14,7 @@ import { queryClient } from "@/components/providers/ReactQueryProvider";
 function getNotificationIcon(type: string) {
   switch (type) {
     case "product_inquiry_answered":
+    case "inquiry_answered":
       return MessageCircleQuestion;
     case "order_status":
     default:
