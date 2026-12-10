@@ -33,7 +33,7 @@ const safePrefixes = [
   "/favicon.ico",
 ];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { response, isLoggedIn, level, username, status } =
     await updateSession(request);
   const { pathname, search } = request.nextUrl;
