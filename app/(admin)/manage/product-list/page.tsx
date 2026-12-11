@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import useDebounce from "@/hooks/useDebounce";
 import { useRouter } from "next/navigation";
@@ -24,9 +24,13 @@ export default function ProductListPage() {
   const { user } = useAuthStore();
   const [page, setPage] = useState(0);
 
-  useEffect(() => {
+  // debounceQuery가 바뀐 시점에 page를 0으로 되돌리는 걸 effect 대신
+  // 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevQuery, setPrevQuery] = useState(debounceQuery);
+  if (debounceQuery !== prevQuery) {
+    setPrevQuery(debounceQuery);
     setPage(0);
-  }, [debounceQuery]);
+  }
 
   const {
     data: products = [],
