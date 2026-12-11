@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import CartBtn from "../../../../../../components/common/buttons/CartBtn";
 import { toast } from "sonner";
 import { ChevronRight } from "lucide-react";
@@ -35,17 +35,23 @@ export default function ProductPurchaseSection({
     pickFirstAvailable(stockBySize),
   );
   const [quantity, setQuantity] = useState<number>(1);
+  const [prevStockBySize, setPrevStockBySize] = useState(stockBySize);
 
-  const currentStock = stockBySize[selectedSize] ?? 0;
+  let currentStock = stockBySize[selectedSize] ?? 0;
 
-  useEffect(() => {
-    // 현재 선택이 없거나 품절이면 재선택
+  // stockBySize(재고)가 실제로 바뀐 시점에만, 현재 선택이 없거나 품절이면
+  // 재선택 - effect 대신 렌더링 중에 처리해서 "품절 선택이 한 프레임
+  // 보였다가 바뀌는" 깜빡임 없이 바로 최종 상태로 렌더링됨
+  if (stockBySize !== prevStockBySize) {
+    setPrevStockBySize(stockBySize);
+
     if (!selectedSize || currentStock === 0) {
       const next = pickFirstAvailable(stockBySize);
       setSelectedSize(next);
       setQuantity(1);
+      currentStock = stockBySize[next] ?? 0;
     }
-  }, [stockBySize, selectedSize, currentStock]);
+  }
 
   const validateQuantity = () => {
     if (!selectedSize) {
