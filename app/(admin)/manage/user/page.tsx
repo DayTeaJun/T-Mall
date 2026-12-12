@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import UserList from "./_components/UserList";
 import useDebounce from "@/hooks/useDebounce"; // 방금 만든 훅 임포트
 import { useAllUsersQuery } from "@/lib/queries/admin";
@@ -21,9 +21,15 @@ export default function UserPage() {
 
   const debouncedSearchQuery = useDebounce(searchInput, 500);
 
-  useEffect(() => {
+  // 검색어/등급 필터가 바뀐 시점에 page를 0으로 되돌리는 걸 effect 대신
+  // 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevSearchQuery, setPrevSearchQuery] = useState(debouncedSearchQuery);
+  const [prevLevel, setPrevLevel] = useState(level);
+  if (debouncedSearchQuery !== prevSearchQuery || level !== prevLevel) {
+    setPrevSearchQuery(debouncedSearchQuery);
+    setPrevLevel(level);
     setPage(0);
-  }, [debouncedSearchQuery, level]);
+  }
 
   const { data, isLoading } = useAllUsersQuery(
     debouncedSearchQuery,

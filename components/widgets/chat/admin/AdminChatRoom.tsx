@@ -30,6 +30,13 @@ export default function AdminChatRoom({
   const [inputText, setInputText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [limit, setLimit] = useState(CHAT_MESSAGES_PAGE_SIZE);
+  // 다른 방으로 옮기면 더보기로 늘려둔 limit을 다시 최초 크기로 - effect 대신
+  // 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevRoomId, setPrevRoomId] = useState(roomId);
+  if (roomId !== prevRoomId) {
+    setPrevRoomId(roomId);
+    setLimit(CHAT_MESSAGES_PAGE_SIZE);
+  }
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   // "더보기"로 과거 메시지를 불러오는 중엔, 불러오기 직전 scrollHeight와
   // 그때의 scrollTop을 여기 저장해뒀다가 메시지가 추가된 뒤 스크롤 위치를 보정하는 데 씀
@@ -41,11 +48,6 @@ export default function AdminChatRoom({
   useEffect(() => {
     userIdRef.current = user?.id;
   }, [user?.id]);
-
-  // 다른 방으로 옮기면 더보기로 늘려둔 limit을 다시 최초 크기로
-  useEffect(() => {
-    setLimit(CHAT_MESSAGES_PAGE_SIZE);
-  }, [roomId]);
 
   const { data, isFetching } = useAdminChatMsg(roomId, limit);
   const hasMore = data?.hasMore ?? false;
