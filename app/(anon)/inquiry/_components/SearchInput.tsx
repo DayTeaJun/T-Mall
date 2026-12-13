@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
 export default function SearchInput() {
   const router = useRouter();
@@ -14,10 +14,16 @@ export default function SearchInput() {
   const [searchType, setSearchType] = useState(currentType);
   const [searchInput, setSearchInput] = useState(currentQuery);
 
-  useEffect(() => {
-    setSearchType(searchParams.get("type") ?? "all");
-    setSearchInput(searchParams.get("query") ?? "");
-  }, [searchParams]);
+  // URL 쿼리(type/query)가 바뀐 시점에 입력값을 다시 동기화하는 걸 effect 대신
+  // 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevType, setPrevType] = useState(currentType);
+  const [prevQuery, setPrevQuery] = useState(currentQuery);
+  if (currentType !== prevType || currentQuery !== prevQuery) {
+    setPrevType(currentType);
+    setPrevQuery(currentQuery);
+    setSearchType(currentType);
+    setSearchInput(currentQuery);
+  }
 
   const handleSearch = () => {
     router.push(
