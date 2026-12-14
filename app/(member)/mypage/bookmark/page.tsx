@@ -16,7 +16,7 @@ import {
   ShoppingCart,
   X,
 } from "lucide-react";
-import React, { Suspense, useEffect, useState } from "react"; // ← useEffect 추가
+import React, { Suspense, useState } from "react";
 import { toast } from "sonner";
 import Modal from "@/components/common/modal/Modal";
 import ReactPaginate from "react-paginate";
@@ -90,37 +90,42 @@ function BookmarkPageInner() {
   >({});
   const [quantityById, setQuantityById] = useState<Record<string, number>>({});
 
-  useEffect(() => {
-    if (!favorites?.data) return;
+  // favorites.data가 실제로 바뀐 시점에만 사이즈/수량 기본값을 채워넣음 - effect
+  // 대신 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevFavoritesData, setPrevFavoritesData] = useState(favorites?.data);
+  if (favorites?.data !== prevFavoritesData) {
+    setPrevFavoritesData(favorites?.data);
 
-    setSelectedSizeById((prev) => {
-      const next = { ...prev };
-      for (const fav of favorites.data) {
-        const p = fav.products;
-        const stock: StockMap = (p?.stock_by_size as StockMap) ?? {};
-        if (!next[p.id]) {
-          next[p.id] = pickFirstAvailable(stock);
-        } else {
-          const cur = next[p.id];
-          if (!cur || (stock[cur] ?? 0) === 0) {
+    if (favorites?.data) {
+      setSelectedSizeById((prev) => {
+        const next = { ...prev };
+        for (const fav of favorites.data) {
+          const p = fav.products;
+          const stock: StockMap = (p?.stock_by_size as StockMap) ?? {};
+          if (!next[p.id]) {
             next[p.id] = pickFirstAvailable(stock);
+          } else {
+            const cur = next[p.id];
+            if (!cur || (stock[cur] ?? 0) === 0) {
+              next[p.id] = pickFirstAvailable(stock);
+            }
           }
         }
-      }
-      return next;
-    });
+        return next;
+      });
 
-    setQuantityById((prev) => {
-      const next = { ...prev };
-      for (const fav of favorites.data) {
-        const p = fav.products;
-        if (!next[p.id] || !Number.isFinite(next[p.id]) || next[p.id] < 1) {
-          next[p.id] = 1;
+      setQuantityById((prev) => {
+        const next = { ...prev };
+        for (const fav of favorites.data) {
+          const p = fav.products;
+          if (!next[p.id] || !Number.isFinite(next[p.id]) || next[p.id] < 1) {
+            next[p.id] = 1;
+          }
         }
-      }
-      return next;
-    });
-  }, [favorites?.data]);
+        return next;
+      });
+    }
+  }
 
   const getStockMap = (p: BookmarkProductType): StockMap => {
     return (p?.stock_by_size as StockMap) ?? {};

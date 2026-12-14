@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useProductAllToMainQuery } from "@/lib/queries/products";
 import ProductCard from "../../components/common/productCard/ProductCard";
 import ProductCardSkeleton from "../../components/common/productCard/ProductCardSkeleton";
@@ -18,10 +18,14 @@ export default function ProductList() {
   );
 
   // 페이지가 바뀌어 새 데이터가 도착하면 기존 목록 뒤에 이어붙임 (1페이지는 새로 시작)
-  useEffect(() => {
-    if (!products) return;
-    setItems((prev) => (page === 1 ? products : [...prev, ...products]));
-  }, [products, page]);
+  // - effect 대신 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevProducts, setPrevProducts] = useState(products);
+  if (products !== prevProducts) {
+    setPrevProducts(products);
+    if (products) {
+      setItems((prev) => (page === 1 ? products : [...prev, ...products]));
+    }
+  }
 
   const hasMore = items.length < totalCount;
 

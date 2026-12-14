@@ -1,7 +1,7 @@
 "use client";
 
 import { loadTossPayments, ANONYMOUS } from "@tosspayments/tosspayments-sdk";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import Modal from "@/components/common/modal/Modal";
@@ -134,11 +134,17 @@ function CheckoutPageInner() {
     defaultAddress?.delivery_instruction || "",
   );
 
-  useEffect(() => {
+  // defaultAddress 로딩이 끝나 delivery_instruction이 들어오면 request에 반영
+  // - effect 대신 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevDeliveryInstruction, setPrevDeliveryInstruction] = useState(
+    defaultAddress?.delivery_instruction,
+  );
+  if (defaultAddress?.delivery_instruction !== prevDeliveryInstruction) {
+    setPrevDeliveryInstruction(defaultAddress?.delivery_instruction);
     if (defaultAddress?.delivery_instruction) {
-      setRequest(defaultAddress?.delivery_instruction);
+      setRequest(defaultAddress.delivery_instruction);
     }
-  }, [defaultAddress?.delivery_instruction]);
+  }
 
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
 

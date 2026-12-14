@@ -91,11 +91,17 @@ function CheckoutPageInner() {
     }
   }, [isLoading, selectedCartItems, router]);
 
-  useEffect(() => {
+  // defaultAddress 로딩이 끝나 delivery_instruction이 들어오면 request에 반영
+  // - effect 대신 렌더링 중 비교로 처리 (react-hooks/set-state-in-effect 권장 패턴)
+  const [prevDeliveryInstruction, setPrevDeliveryInstruction] = useState(
+    defaultAddress?.delivery_instruction,
+  );
+  if (defaultAddress?.delivery_instruction !== prevDeliveryInstruction) {
+    setPrevDeliveryInstruction(defaultAddress?.delivery_instruction);
     if (defaultAddress?.delivery_instruction) {
-      setRequest(defaultAddress?.delivery_instruction);
+      setRequest(defaultAddress.delivery_instruction);
     }
-  }, [defaultAddress?.delivery_instruction]);
+  }
 
   const handlePayment = async () => {
     if (!user?.phone) {
