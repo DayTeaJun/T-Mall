@@ -56,6 +56,9 @@ export default function BestProductList() {
   useEffect(() => {
     if (!emblaApi) return;
 
+    // emblaApi는 ref가 DOM에 붙은 마운트 이후에만 존재해서 렌더링 중엔 초기
+    // 선택 인덱스를 계산할 수 없음 - 외부 라이브러리 구독이라 정당한 effect 사용
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     onSelect();
     emblaApi.on("select", onSelect);
     emblaApi.on("reInit", onSelect);

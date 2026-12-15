@@ -34,6 +34,9 @@ export default function RecommendProductsCarousel({
   useEffect(() => {
     if (!emblaApi) return;
 
+    // emblaApi는 ref가 DOM에 붙은 마운트 이후에만 존재해서 렌더링 중엔 초기
+    // 버튼 상태를 계산할 수 없음 - 외부 라이브러리 구독이라 정당한 effect 사용
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     updateButtons();
     emblaApi.on("select", updateButtons);
     emblaApi.on("reInit", updateButtons);
