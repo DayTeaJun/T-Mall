@@ -24,6 +24,9 @@ function SigninForm() {
   useEffect(() => {
     const savedEmail = localStorage.getItem("rememberedEmail");
     if (savedEmail) {
+      // localStorage는 서버 렌더링 중엔 접근할 수 없어 마운트 후에만 읽을 수
+      // 있음 - 클라이언트 전용 1회성 읽기라 정당한 effect 사용
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEmail(savedEmail);
       setRememberEmail(true);
     }

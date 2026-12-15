@@ -36,6 +36,9 @@ export default function ResetPasswordForm() {
       window.location.hash.includes("error_code=otp_expired");
 
     if (qError === "otp_expired" || hError) {
+      // window.location.hash는 서버 렌더링 중엔 읽을 수 없어 마운트 후에만
+      // 확인 가능 - 클라이언트 전용 1회성 읽기라 정당한 effect 사용
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExpired(true);
       toast.error("비밀번호 재설정 링크가 만료되었습니다.");
     }
