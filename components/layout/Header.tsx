@@ -56,7 +56,9 @@ async function Header() {
             </div>
 
             <div className="hidden sm:block flex-shrink-0">
-              <CartLinkBtn />
+              <Suspense fallback={null}>
+                <CartLinkBtn />
+              </Suspense>
             </div>
           </nav>
         </div>

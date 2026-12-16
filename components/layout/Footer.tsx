@@ -65,7 +65,7 @@ function Footer() {
 
             <div className="text-xs text-gray-400 pt-2">
               <p>
-                &copy; {new Date().getFullYear()} T-Mall. All rights reserved.
+                &copy; 2026 T-Mall. <br /> All rights reserved.
               </p>
             </div>
           </div>
