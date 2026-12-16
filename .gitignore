@@ -48,3 +48,6 @@ next-env.d.ts
 
 # 더미 데이터용으로 받아온 이미지 (Unsplash 등)
 /scripts/downloaded-images
+
+# Next.js 16이 next dev/build 때마다 자동 생성하는 AI 에이전트용 안내 파일
+AGENTS.md

@@ -127,7 +127,13 @@ SEO가 되고 안 되고를 가르는 진짜 기준은 "정적(SSG)이냐 동적
 
 **결과**: 운영 빌드 기준으로 로그인 스모크 테스트 통과 확인. 이후 Next.js 16 업그레이드를 진행할 때 이 테스트로 핵심 로그인 플로우가 깨지지 않았는지 최소한의 확인이 가능해졌습니다.
 
-**미착수(다음에 할 일)**: GitHub Actions로 이 테스트를 CI에서 자동 실행하고 README에 상태 배지 추가하는 것 — 아직 안 함.
+**2026-12-16 완료(다른 기기, 커밋 `bf4c87a`)**: `.github/workflows/e2e.yml` 추가 — main에 push/PR마다 운영 빌드 후 Playwright 테스트 자동 실행, README에 상태 배지 추가.
+
+**CI 실제로 돌려보며 겪은 문제들**:
+- **시크릿 미등록으로 Build 단계 실패**: 워크플로우가 `${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}` 등 11개 시크릿을 참조하는데 저장소에 하나도 등록돼 있지 않아서, `next.config.ts`가 빌드 시작부터 `new URL(undefined!)`로 즉시 터졌음. `gh secret set -f .env` / `-f .env.test`로 일괄 등록(파일별로 키가 안 겹쳐서 두 번 실행하면 끝) 후 `gh run rerun`으로 재실행해 해결.
+- **`ubuntu-latest`의 일시적 불안정**: Playwright 브라우저 설치(`--with-deps`) 중 `apt-get`이 `packages.microsoft.com` 저장소에서 403(서명 안 됨) 에러를 내며 실패. 로그 확인 결과 `ubuntu-latest`가 아직 불안정한 신규 코드네임(`resolute`, 26.04 추정)을 가리키고 있었음 — 우리 설정 문제가 아니라 GitHub 러너 이미지 쪽 문제. `runs-on: ubuntu-24.04`(안정 LTS)로 고정해 회피.
+- **리포트 아티팩트가 항상 비어있음**: "Upload Playwright report" 단계가 `playwright-report/`를 못 찾는다는 경고가 매번 떴음 — `playwright.config.ts`에 `reporter` 옵션 자체가 없어서 그 폴더가 생성되지 않고 있었음. `reporter: "html"` 추가로 해결.
+- **실패 원인을 알 방법이 없었음**: 테스트가 실패해도 스크린샷/트레이스가 전혀 안 남는 상태였음(`screenshot`/`trace` 옵션 자체가 없어서 기본값 `off`). `screenshot: "only-on-failure"`, `trace: "retain-on-failure"` 추가 — 성공 시엔 오버헤드 없고 실패 시에만 화면·DOM 스냅샷·콘솔 로그·네트워크까지 포함된 트레이스가 HTML 리포트에 남음.
 
 ### 쿠키 쓰기 실패 로그를 지웠다가, 로그인 실패를 조용히 삼킬 뻔한 수정
 
