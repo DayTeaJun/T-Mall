@@ -15,6 +15,9 @@ export default function DeliveryLayout({
   const isOAuth = user?.app_metadata?.provider !== "email";
 
   useEffect(() => {
+    // 서버 렌더링 시점엔 클라이언트 여부를 알 수 없어 hydration mismatch
+    // 방지를 위해 마운트 후에만 true로 전환 - 정당한 effect 사용
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsClient(true);
 
     if (!isOAuth && isVerified && checkIsExpired()) {
