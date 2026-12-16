@@ -15,6 +15,7 @@ dotenv.config({ path: ".env.test" });
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
+  reporter: "html",
   use: {
     baseURL: "http://localhost:3102",
   },
