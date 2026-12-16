@@ -18,5 +18,7 @@ export default defineConfig({
   reporter: "html",
   use: {
     baseURL: "http://localhost:3102",
+    screenshot: "only-on-failure",
+    trace: "retain-on-failure",
   },
 });
