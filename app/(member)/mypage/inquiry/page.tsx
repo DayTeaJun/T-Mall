@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import ProductInquiriesList from "./_components/ProductInquiriesList";
 import CustomerInquiriesList from "./_components/CustomerInquiriesList";
 
@@ -35,11 +35,13 @@ export default function MyInquiriesPage() {
       </div>
 
       <div>
-        {activeTab === "product" ? (
-          <ProductInquiriesList />
-        ) : (
-          <CustomerInquiriesList />
-        )}
+        <Suspense fallback={null}>
+          {activeTab === "product" ? (
+            <ProductInquiriesList />
+          ) : (
+            <CustomerInquiriesList />
+          )}
+        </Suspense>
       </div>
     </section>
   );

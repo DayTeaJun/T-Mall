@@ -1,16 +1,16 @@
-import React from "react";
-import InquiryDetailComponent from "./_components/InquiryDetailComponent";
+import React, { Suspense } from "react";
+import InquiryDetailSection from "./_components/InquiryDetailSection";
 
 interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-async function InquiryDetailPage({ params }: PageProps) {
-  const { id } = await params;
-
+function InquiryDetailPage({ params }: PageProps) {
   return (
     <div className="w-full text-black">
-      <InquiryDetailComponent inquiryId={Number(id)} />
+      <Suspense fallback={null}>
+        <InquiryDetailSection params={params} />
+      </Suspense>
     </div>
   );
 }

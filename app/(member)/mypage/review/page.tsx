@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import MyReviewsList from "./_components/MyReviewsList";
 import AvailableReviewsList from "./_components/AvailableReviewsList";
 
@@ -37,7 +37,13 @@ export default function MyReviewsPage() {
       </div>
 
       <div>
-        {activeTab === "written" ? <MyReviewsList /> : <AvailableReviewsList />}
+        <Suspense fallback={null}>
+          {activeTab === "written" ? (
+            <MyReviewsList />
+          ) : (
+            <AvailableReviewsList />
+          )}
+        </Suspense>
       </div>
     </section>
   );

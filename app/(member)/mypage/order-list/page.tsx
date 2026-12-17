@@ -1,12 +1,10 @@
-import { createServerSupabaseClient } from "@/lib/config/supabase/server/server";
-import { notFound } from "next/navigation";
-import OrderList from "./_components/OrderList";
+import { Suspense } from "react";
+import OrderListSection from "./_components/OrderListSection";
 
-export default async function OrderListPage() {
-  const supabase = await createServerSupabaseClient();
-  const { data: user } = await supabase.auth.getUser();
-  const userId = user?.user?.id;
-  if (!userId) return notFound();
-
-  return <OrderList />;
+export default function OrderListPage() {
+  return (
+    <Suspense fallback={null}>
+      <OrderListSection />
+    </Suspense>
+  );
 }

@@ -1,15 +1,16 @@
-import UserDetailClient from "./_components/UserDetailClient";
+import { Suspense } from "react";
+import UserDetailSection from "./_components/UserDetailSection";
 
-export default async function UserManageMentDetailPage({
+export default function UserManageMentDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const id = (await params).id;
-
   return (
     <div className="max-w-7xl mx-auto flex flex-col gap-4">
-      <UserDetailClient userId={id} />
+      <Suspense fallback={null}>
+        <UserDetailSection params={params} />
+      </Suspense>
     </div>
   );
 }
