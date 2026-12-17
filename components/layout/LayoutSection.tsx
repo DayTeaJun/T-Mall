@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Header from "./Header";
 import Footer from "./Footer";
 import Main from "./Main";
@@ -16,8 +17,12 @@ function LayoutSection({ children }: Props) {
       <Main>{children}</Main>
       <Footer />
 
-      <QuickPanel />
-      <MobileBottomTabBar />
+      <Suspense fallback={null}>
+        <QuickPanel />
+      </Suspense>
+      <Suspense fallback={null}>
+        <MobileBottomTabBar />
+      </Suspense>
       <FloatingButtons />
     </>
   );
