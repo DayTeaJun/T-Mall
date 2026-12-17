@@ -113,6 +113,18 @@ SEO가 되고 안 되고를 가르는 진짜 기준은 "정적(SSG)이냐 동적
 
 **부수적으로 발견한 버그(수정 완료, 커밋 `868ca4d`)**: 이 ISR 검증 과정에서 `next build` 자체가 ISR과 무관하게 실패하던 버그를 발견했습니다 — `useSearchParams()`를 `<Suspense>` 없이 호출하는 페이지가 15개 있어서 프로덕션 빌드가 전혀 되지 않는 상태였습니다(Vercel에 새로 배포하면 빌드가 실패했을 버그). 전부 내부 컴포넌트로 분리 후 `<Suspense fallback={null}>`로 감싸서 수정했습니다.
 
+**2026-12-17 — Cache Components 적용(2·3단계, 커밋 `d65c431`/`0dbbc23`)**: Next.js 16.5.1 업그레이드 후, 위에서 미뤄뒀던 `cacheComponents: true`를 실제로 켜고 적용했습니다. 이 과정에서 "왜 Suspense를 일괄로 추가해야 했는지"와 "`use cache`가 정확히 뭘 캐싱하는 것인지"가 헷갈리기 쉬워서 정리합니다.
+
+- **`cacheComponents: true`를 켜면 뭐가 바뀌는가**: 기존 모델은 "Dynamic API(`cookies()`/`headers()`)가 라우트 어디서든 한 번이라도 불리면 그 라우트 전체를 동적으로 강제"하는 **느슨한(암묵적) 판정**이었습니다(바로 위 섹션에서 확정한 내용). Cache Components는 반대로 "기본적으로 전부 미리 구울 수 있다고 가정하고, `cookies()`/`headers()`/`params`/`searchParams`/`usePathname()`/`useSearchParams()`/캐싱 안 된 `fetch`/`new Date()`처럼 **요청마다 달라질 수 있는 값("unstable 값")**을 `<Suspense>` 경계 없이 읽으면 **빌드 자체를 에러로 막는** **엄격한(명시적) 판정**"으로 뒤집습니다. 그래서 플래그만 켜고 `"use cache"`를 한 줄도 안 써도, 기존에 아무 문제 없이 빌드되던 페이지들이 무더기로 에러를 내기 시작합니다 — 버그가 아니라 설계된 동작입니다.
+- **왜 13개 라우트를 전부 "읽는 부분 분리 + Suspense"로 고쳤는가**: 이 "unstable 값"들은 성격이 서로 다른데, 전부 같은 해법(그 값을 읽는 부분만 별도 컴포넌트로 떼어내고 `<Suspense fallback={null}>`로 감싸기)으로 묶입니다.
+  - **`useSearchParams()`**: Cache Components와 무관하게 **Next 13/14 때부터 있던 룰**입니다. Suspense 없이 쓰면 페이지 전체가 클라이언트 렌더링으로 빠져서 JS가 로드되기 전까지 화면이 비어 보입니다(`missing-suspense-with-csr-bailout` 공식 문서). 이건 안 쓰더라도 원래 고쳐야 했던 문제입니다.
+  - **`usePathname()`**: 공식 문서에 Suspense 요구사항이 명시적으로 "Cache Components" 섹션에만 있습니다. `cacheComponents`를 안 켜면 Suspense 없이도 전혀 문제가 없고, 켠 상태에서만 "이 경로를 빌드 시점에 prerender할 수 있는지 판단이 안 돼서 **빌드가 실패**"하는, Cache Components 전용 요구사항입니다.
+  - **`cookies()`/`getServerSession()`**: 클라이언트 JS 문제가 아니라 **스트리밍** 문제입니다. Suspense로 감싸면 그 값을 기다리는 동안 나머지 페이지는 먼저 내려보내고, 세션에 의존하는 부분만 따로 스트리밍합니다. 스트리밍 자체는 Cache Components 없이도 App Router 기본 기능으로 동작하지만("works without additional configuration"), Cache Components를 켜면 그 바깥 shell까지 **빌드 시점에 미리 구워서 즉시 응답**하는 추가 이득이 붙습니다.
+  - 공통 패턴: `app/(admin)/layout.tsx`·`mypage/layout.tsx`처럼 레이아웃이 직접 `getServerSession()`을 호출하던 것, `QuickPanel`/`MobileBottomTabBar`가 전역으로 `usePathname()`을 쓰던 것, `order-list`/`onboarding`/`product-review/[id]`/`manage/edit/[id]`/`manage/user/[id]`/`inquiry` 계열 페이지가 `params`를 직접 await하던 것까지 — 전부 "데이터/훅을 읽는 async 컴포넌트를 분리 → `<Suspense fallback={null}>`로 감싸기" 하나의 패턴으로 해결됩니다. 상세 diff는 세션 중 만든 HTML 기록 참고(로컬 전용, 이 문서엔 요약만 남김).
+- **`"use cache"`는 이 값들을 캐싱하는 게 아님 — 오히려 반대**: 공식 문서에 "Cached functions and components cannot access runtime APIs like `cookies()`, `headers()`, or `searchParams`"라고 명시돼 있습니다. 즉 `"use cache"` 스코프 안에서는 쿠키/세션/pathname 같은 "요청마다 다른 값"을 아예 읽을 수조차 없습니다. 빌드 시점에 "미리 구워지는" 건 `cacheComponents`가 켜졌을 때 생기는 **정적 shell(prerendering)** — 즉 이 unstable 값들을 안 읽는 나머지 페이지 부분이고, `"use cache"`는 완전히 별개로 **"DB 쿼리처럼 느리지만 누구에게 보여줘도 똑같은, 공개된 데이터"**를 캐싱하는 용도입니다. 실제로 `/products/[id]`의 공개 데이터 조회(`getCachedProductDetail`)를 옛날 방식(`unstable_cache` + `revalidate: 60`)에서 `"use cache"` + `cacheLife({ revalidate: 60 })`로 전환해 이 구분을 직접 확인했습니다. (참고: 마이그레이션 가이드에 따르면 `unstable_cache`는 Cache Components를 켜도 변경 없이 그대로 동작하므로, 이 전환은 필수가 아니라 새 방식을 미리 검증해본 것이었습니다.)
+- **결과**: `npm run build` exit 0, 55개 라우트 전부 `◐ (Partial Prerender)` 확인.
+- **남은 한계(원래 목표였던 "홈페이지 ISR"은 아직 미달성)**: 홈(`/`)의 `BestProductList`/`DiscountProductList`/`ProductList`는 전부 `"use client"` + React Query로 **브라우저에서 직접 Supabase를 호출**하는 구조입니다 — 서버에서 실행되는 코드가 아예 없어서 `"use cache"`를 붙일 대상 자체가 없습니다. 이 구조를 서버 컴포넌트로 바꾸지 않는 한 홈페이지를 ISR화할 수 없고, 이 리팩터링은 범위가 더 커서 보류 상태입니다.
+
 ### Next.js 16 업그레이드를 위한 안전망 — Playwright E2E 스모크 테스트 도입
 
 이 프로젝트는 자동화 테스트가 전무한 상태였습니다. ISR 문제를 풀려면 결제(Toss)/인증/채팅까지 포함한 메이저 버전(Next.js 16) 업그레이드가 필요한데, 안전망 없이 바로 올리는 건 위험해서 먼저 최소한의 E2E 스모크 테스트부터 구축했습니다.
