@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { unstable_cache } from "next/cache";
+import { cacheLife } from "next/cache";
 import ProductImageSection from "./_components/section/ProductImageSection";
 import ShareButton from "@/components/common/buttons/ShareBtn";
 import ProductPurchaseSection from "./_components/section/ProductPurchaseSection";
@@ -21,33 +21,35 @@ const REVIEW_PAGE_SIZE = 5;
 const INQUIRY_PAGE_SIZE = 5;
 
 // 상품/상세이미지/리뷰·문의 1페이지 — 전부 로그인 여부와 무관한 공개 데이터라
-// unstable_cache로 60초간 재사용. 이 라우트 자체는 더 이상 정적 생성되지 않으므로
+// "use cache"로 60초간 재사용. 이 라우트 자체는 더 이상 정적 생성되지 않으므로
 // (generateStaticParams 없음) 매 요청마다 실행되지만, DB는 60초에 한 번만 탄다.
-const getCachedProductDetail = unstable_cache(
-  async (id: string) => {
-    const { data: product, error } = await publicSupabase
-      .from("products")
-      .select("*")
-      .eq("id", id)
-      .eq("deleted", false)
-      .single();
+async function getCachedProductDetail(id: string) {
+  "use cache";
+  cacheLife({ revalidate: 60 });
 
-    if (!product || error) return null;
+  const { data: product, error } = await publicSupabase
+    .from("products")
+    .select("*")
+    .eq("id", id)
+    .eq("deleted", false)
+    .single();
 
-    const { data: detailImages } = await publicSupabase
-      .from("product_images")
-      .select("image_url, sort_order")
-      .eq("product_id", product.id)
-      .order("sort_order", { ascending: true });
+  if (!product || error) return null;
 
-    const {
-      data: initialReviews,
-      count: initialReviewCount,
-      error: initialReviewsError,
-    } = await publicSupabase
-      .from("reviews")
-      .select(
-        `
+  const { data: detailImages } = await publicSupabase
+    .from("product_images")
+    .select("image_url, sort_order")
+    .eq("product_id", product.id)
+    .order("sort_order", { ascending: true });
+
+  const {
+    data: initialReviews,
+    count: initialReviewCount,
+    error: initialReviewsError,
+  } = await publicSupabase
+    .from("reviews")
+    .select(
+      `
         id,
         user_id,
         user_name,
@@ -61,26 +63,23 @@ const getCachedProductDetail = unstable_cache(
         helpful_count,
         review_helpfuls ( user_id )
       `,
-        { count: "exact" },
-      )
-      .eq("product_id", id)
-      .order("created_at", { ascending: false })
-      .range(0, REVIEW_PAGE_SIZE - 1);
+      { count: "exact" },
+    )
+    .eq("product_id", id)
+    .order("created_at", { ascending: false })
+    .range(0, REVIEW_PAGE_SIZE - 1);
 
-    if (initialReviewsError) {
-      console.error("리뷰 초기 데이터 조회 오류:", initialReviewsError);
-    }
+  if (initialReviewsError) {
+    console.error("리뷰 초기 데이터 조회 오류:", initialReviewsError);
+  }
 
-    return {
-      product,
-      detailImages: detailImages ?? [],
-      initialReviews: initialReviews ?? [],
-      initialReviewCount: initialReviewCount ?? 0,
-    };
-  },
-  ["product-detail"],
-  { revalidate: 60 },
-);
+  return {
+    product,
+    detailImages: detailImages ?? [],
+    initialReviews: initialReviews ?? [],
+    initialReviewCount: initialReviewCount ?? 0,
+  };
+}
 
 // 상품문의는 "새 질문이 올라오면 바로 보여야 하는" 데이터라 위 60초 캐시에
 // 묶어두면 답변이 늦어진다. 캐시 없이 매 요청마다 최신 상태로 조회한다.
