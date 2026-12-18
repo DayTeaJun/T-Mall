@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
-import { useBestProductListQuery } from "@/lib/queries/products";
+import { ProductType } from "@/types/product";
 import ProductCard from "../../components/common/productCard/ProductCard";
-import ProductCardSkeleton from "../../components/common/productCard/ProductCardSkeleton";
 
 // 카드 1개가 트랙 폭에서 차지하는 비율(%). 데스크톱은 4등분(25%)이라 옆이 안 보이고,
 // 모바일은 82%로 살짝 작게 둬서 양옆 카드가 조금씩 삐져나와 보이게 함
@@ -13,8 +12,11 @@ const DESKTOP_ITEM_WIDTH_PERCENT = 25;
 const MOBILE_ITEM_WIDTH_PERCENT = 82;
 const AUTO_ADVANCE_MS = 4000;
 
-export default function BestProductList() {
-  const { data: products, isLoading } = useBestProductListQuery();
+export default function BestProductList({
+  products,
+}: {
+  products: ProductType[];
+}) {
   // 서버 렌더링 시점엔 화면 폭을 알 수 없어서 일단 모바일 기준으로 시작하고,
   // 마운트된 뒤 실제 화면 폭에 맞춰 조정함
   const [itemWidthPercent, setItemWidthPercent] = useState(
@@ -32,7 +34,7 @@ export default function BestProductList() {
     return () => mql.removeEventListener("change", update);
   }, []);
 
-  const items = products ?? [];
+  const items = products;
   const count = items.length;
 
   // 카드가 완전히(잘리지 않고) 몇 장 들어가는지 - 그 수보다 상품이 많을 때만 슬라이드 필요
@@ -98,50 +100,34 @@ export default function BestProductList() {
           </p>
         </div>
 
-        {isLoading ? (
-          <div className="overflow-hidden -mx-3">
-            <div className="flex justify-center">
-              {Array.from({ length: 3 }).map((_, idx) => (
+        <div className="overflow-hidden -mx-3" ref={emblaRef}>
+          <div className="flex">
+            {items.map((product, i) => {
+              // peek 모드(모바일)에서 지금 가운데인 카드 딱 하나만 원래 높이,
+              // 양옆에 살짝 보이는 카드들은 세로만 살짝 축소해서 덜 도드라지게 함
+              const isCenter = i === selectedIndex;
+              const isSidePeek = isPeekMode && !isCenter;
+
+              return (
                 <div
-                  key={idx}
-                  className="shrink-0 px-3"
+                  key={product.id}
+                  className={`shrink-0 min-w-0 px-3 transition-transform duration-300 ${
+                    isSidePeek ? "scale-y-90" : ""
+                  }`}
                   style={{ width: `${itemWidthPercent}%` }}
                 >
-                  <ProductCardSkeleton dark />
+                  <ProductCard
+                    products={product}
+                    dark
+                    sizes="(max-width: 768px) 80vw, 25vw"
+                  />
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        ) : (
-          <div className="overflow-hidden -mx-3" ref={emblaRef}>
-            <div className="flex">
-              {items.map((product, i) => {
-                // peek 모드(모바일)에서 지금 가운데인 카드 딱 하나만 원래 높이,
-                // 양옆에 살짝 보이는 카드들은 세로만 살짝 축소해서 덜 도드라지게 함
-                const isCenter = i === selectedIndex;
-                const isSidePeek = isPeekMode && !isCenter;
+        </div>
 
-                return (
-                  <div
-                    key={product.id}
-                    className={`shrink-0 min-w-0 px-3 transition-transform duration-300 ${
-                      isSidePeek ? "scale-y-90" : ""
-                    }`}
-                    style={{ width: `${itemWidthPercent}%` }}
-                  >
-                    <ProductCard
-                      products={product}
-                      dark
-                      sizes="(max-width: 768px) 80vw, 25vw"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {!isLoading && canSlide && (
+        {canSlide && (
           <div className="flex items-center justify-center gap-6 mt-12">
             <button
               type="button"

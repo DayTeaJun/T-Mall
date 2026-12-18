@@ -1,3 +1,6 @@
+import { cacheLife } from "next/cache";
+import { publicSupabase } from "@/lib/config/supabase/publicClient";
+import { ProductType } from "@/types/product";
 import MainCarousel from "./_components/MainCarousel";
 import BestProductList from "./_components/BestProductList";
 import DiscountProductList from "./_components/DiscountProductList";
@@ -6,7 +9,29 @@ import SideQuickMenu from "./_components/SideQuickMenu";
 import QuickCategory from "./_components/QuickCategory";
 import MiddleBanner from "./_components/MiddleBanner";
 
-export default function Home() {
+// "실시간 베스트" 섹션 - 로그인 여부와 무관한 공개 데이터(찜 개수는 집계값일
+// 뿐 "내가 찜했는지" 여부는 ProductCard가 별도로 조회함)라 "use cache"로
+// 60초간 재사용. (favorite_count만 집계되고, 개인별 찜 여부는 섞이지 않음)
+async function getCachedBestProductList(): Promise<ProductType[]> {
+  "use cache";
+  cacheLife({ revalidate: 60 });
+
+  const { data, error } = await publicSupabase
+    .from("v_products_with_favorites")
+    .select("*")
+    .eq("deleted", false)
+    .gt("total_stock", 0)
+    .order("sales_count", { ascending: false })
+    .limit(8);
+
+  if (error) return [];
+
+  return (data ?? []) as unknown as ProductType[];
+}
+
+export default async function Home() {
+  const bestProducts = await getCachedBestProductList();
+
   return (
     <div className="w-full sm:mt-4 mt-0 mb-16">
       <section className="text-center w-full">
@@ -34,7 +59,7 @@ export default function Home() {
         <div className="flex flex-col gap-16">
           <DiscountProductList />
 
-          <BestProductList />
+          <BestProductList products={bestProducts} />
 
           <section className="w-full">
             <div className="mb-6">
