@@ -36,10 +36,12 @@ export async function getProductAllToMain(
 export function useProductAllToMainQuery(
   page: number = 1,
   pageSize: number = 10,
+  initialData?: { data: ProductType[]; count: number },
 ) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["products", page, pageSize],
     queryFn: () => getProductAllToMain(page, pageSize),
+    initialData: page === 1 ? initialData : undefined,
   });
 
   return {

@@ -8,13 +8,20 @@ import { ProductType } from "@/types/product";
 
 const PAGE_SIZE = 10;
 
-export default function ProductList() {
+export default function ProductList({
+  initialProducts,
+  initialTotalCount,
+}: {
+  initialProducts: ProductType[];
+  initialTotalCount: number;
+}) {
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<ProductType[]>([]);
+  const [items, setItems] = useState<ProductType[]>(initialProducts);
 
   const { data: products, totalCount, isLoading } = useProductAllToMainQuery(
     page,
     PAGE_SIZE,
+    { data: initialProducts, count: initialTotalCount },
   );
 
   // 페이지가 바뀌어 새 데이터가 도착하면 기존 목록 뒤에 이어붙임 (1페이지는 새로 시작)

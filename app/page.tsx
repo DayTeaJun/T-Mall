@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { publicSupabase } from "@/lib/config/supabase/publicClient";
 import { ProductType } from "@/types/product";
@@ -29,8 +30,38 @@ async function getCachedBestProductList(): Promise<ProductType[]> {
   return (data ?? []) as unknown as ProductType[];
 }
 
+// ProductList.tsx의 PAGE_SIZE와 반드시 같은 값으로 유지
+// ("use client" 모듈의 값은 서버 컴포넌트에서 직접 import해 쓰면 런타임에
+// 실제 값이 아닌 참조 placeholder로 치환되어 NaN이 되는 문제가 있어 분리함)
+const PRODUCT_LIST_PAGE_SIZE = 10;
+
+// "추천 상품" 섹션의 1페이지 - 역시 공개 데이터라 "use cache"로 60초간 재사용.
+// 2페이지부터("더보기" 클릭)는 캐시 대상이 아니라 클라이언트에서 그때그때 조회함.
+async function getCachedProductAllToMain(): Promise<{
+  data: ProductType[];
+  count: number;
+}> {
+  "use cache";
+  cacheLife({ revalidate: 60 });
+
+  const { data, count, error } = await publicSupabase
+    .from("v_products_with_favorites")
+    .select("*", { count: "exact" })
+    .eq("deleted", false)
+    .gt("total_stock", 0)
+    .order("created_at", { ascending: false })
+    .range(0, PRODUCT_LIST_PAGE_SIZE - 1);
+
+  if (error) return { data: [], count: 0 };
+
+  return { data: (data ?? []) as unknown as ProductType[], count: count ?? 0 };
+}
+
 export default async function Home() {
-  const bestProducts = await getCachedBestProductList();
+  const [bestProducts, productListPage1] = await Promise.all([
+    getCachedBestProductList(),
+    getCachedProductAllToMain(),
+  ]);
 
   return (
     <div className="w-full sm:mt-4 mt-0 mb-16">
@@ -70,7 +101,12 @@ export default async function Home() {
                 취향을 저격할 다음 아이템을 만나보세요
               </p>
             </div>
-            <ProductList />
+            <Suspense fallback={null}>
+              <ProductList
+                initialProducts={productListPage1.data}
+                initialTotalCount={productListPage1.count}
+              />
+            </Suspense>
           </section>
         </div>
 
