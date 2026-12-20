@@ -6,6 +6,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/components/providers/ReactQueryProvider";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import {
+  PRODUCT_REVIEWS_PAGE_SIZE,
+  PRODUCT_INQUIRY_PAGE_SIZE,
+} from "@/lib/constants/product";
 
 const supabase = createBrowserSupabaseClient();
 
@@ -160,8 +164,6 @@ export function useGetProductDetail(id: string) {
 }
 
 // 상품 상세 리뷰 조회 (상품 상세 페이지 "상품 리뷰" 섹션용, 페이지네이션)
-export const PRODUCT_REVIEWS_PAGE_SIZE = 5;
-
 const REVIEW_SELECT = `
   id,
   user_id,
@@ -281,8 +283,6 @@ export function useMyProductReviewQuery(
 }
 
 // 상품 상세 문의 조회 (상품 상세 페이지 "상품 문의" 섹션용, 페이지네이션)
-export const PRODUCT_INQUIRY_PAGE_SIZE = 5;
-
 const INQUIRY_SELECT = `
   id,
   user_id,

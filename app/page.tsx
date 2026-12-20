@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { publicSupabase } from "@/lib/config/supabase/publicClient";
 import { getDiscountPercent } from "@/lib/utils/product";
+import { PRODUCT_LIST_PAGE_SIZE } from "@/lib/constants/product";
 import { ProductType } from "@/types/product";
 import MainCarousel from "./_components/MainCarousel";
 import BestProductList from "./_components/BestProductList";
@@ -71,11 +72,6 @@ async function getCachedDiscountProductList(): Promise<
 
   return results.filter((col) => col.products.length > 0);
 }
-
-// ProductList.tsx의 PAGE_SIZE와 반드시 같은 값으로 유지
-// ("use client" 모듈의 값은 서버 컴포넌트에서 직접 import해 쓰면 런타임에
-// 실제 값이 아닌 참조 placeholder로 치환되어 NaN이 되는 문제가 있어 분리함)
-const PRODUCT_LIST_PAGE_SIZE = 10;
 
 // "추천 상품" 섹션의 1페이지 - 역시 공개 데이터라 "use cache"로 60초간 재사용.
 // 2페이지부터("더보기" 클릭)는 캐시 대상이 아니라 클라이언트에서 그때그때 조회함.

@@ -5,11 +5,11 @@ import { Loader2, MailQuestion } from "lucide-react";
 import ReactPaginate from "react-paginate";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import {
-  PRODUCT_INQUIRY_PAGE_SIZE,
   ProductInquiryRow,
   useMyProductInquiryQuery,
   useProductInquiryListQuery,
 } from "@/lib/queries/products";
+import { PRODUCT_INQUIRY_PAGE_SIZE } from "@/lib/constants/product";
 import InquiryCard from "./InquiryCard";
 import InquiryPostBtn from "./InquiryPostBtn";
 

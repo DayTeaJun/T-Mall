@@ -6,19 +6,16 @@ import ShareButton from "@/components/common/buttons/ShareBtn";
 import ProductPurchaseSection from "./_components/section/ProductPurchaseSection";
 import RecommendProductsCarousel from "./_components/section/RecommendProductsCarousel";
 import { publicSupabase } from "@/lib/config/supabase/publicClient";
+import {
+  PRODUCT_REVIEWS_PAGE_SIZE,
+  PRODUCT_INQUIRY_PAGE_SIZE,
+} from "@/lib/constants/product";
 import Image from "next/image";
 import BookmarkBtn from "@/components/common/buttons/BookmarkBtn";
 import ProductTabs from "./_components/ProductTabs";
 import ProductInquiry from "./_components/inquiry/ProductInquiry";
 import ProductViewLog from "./_components/ProductViewLog";
 import ReviewsSection from "./_components/review/ReviewsSection";
-
-// ReviewsSection.tsx / ProductInquiry.tsx의 PRODUCT_REVIEWS_PAGE_SIZE,
-// PRODUCT_INQUIRY_PAGE_SIZE와 반드시 같은 값으로 유지
-// ("use client" 모듈의 값은 서버 컴포넌트에서 직접 import해 쓰면 런타임에
-// 실제 값이 아닌 참조 placeholder로 치환되어 NaN이 되는 문제가 있어 분리함)
-const REVIEW_PAGE_SIZE = 5;
-const INQUIRY_PAGE_SIZE = 5;
 
 // 상품/상세이미지/리뷰·문의 1페이지 — 전부 로그인 여부와 무관한 공개 데이터라
 // "use cache"로 60초간 재사용. 이 라우트 자체는 더 이상 정적 생성되지 않으므로
@@ -67,7 +64,7 @@ async function getCachedProductDetail(id: string) {
     )
     .eq("product_id", id)
     .order("created_at", { ascending: false })
-    .range(0, REVIEW_PAGE_SIZE - 1);
+    .range(0, PRODUCT_REVIEWS_PAGE_SIZE - 1);
 
   if (initialReviewsError) {
     console.error("리뷰 초기 데이터 조회 오류:", initialReviewsError);
@@ -106,7 +103,7 @@ async function getProductInquiries(id: string) {
     )
     .eq("product_id", id)
     .order("created_at", { ascending: false })
-    .range(0, INQUIRY_PAGE_SIZE - 1);
+    .range(0, PRODUCT_INQUIRY_PAGE_SIZE - 1);
 
   if (initialInquiriesError) {
     console.error("문의 초기 데이터 조회 오류:", initialInquiriesError);

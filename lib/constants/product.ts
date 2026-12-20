@@ -1,0 +1,3 @@
+export const PRODUCT_REVIEWS_PAGE_SIZE = 5;
+export const PRODUCT_INQUIRY_PAGE_SIZE = 5;
+export const PRODUCT_LIST_PAGE_SIZE = 10;

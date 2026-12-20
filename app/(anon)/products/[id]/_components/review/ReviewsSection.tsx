@@ -5,11 +5,11 @@ import { Loader2, MessageCircleQuestion } from "lucide-react";
 import ReactPaginate from "react-paginate";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import {
-  PRODUCT_REVIEWS_PAGE_SIZE,
   ProductReviewRow,
   useMyProductReviewQuery,
   useProductReviewsQuery,
 } from "@/lib/queries/products";
+import { PRODUCT_REVIEWS_PAGE_SIZE } from "@/lib/constants/product";
 import ReviewBtn from "./ReviewBtn";
 import ReviewCard from "./ReviewCard";
 

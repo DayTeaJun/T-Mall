@@ -5,8 +5,7 @@ import { useProductAllToMainQuery } from "@/lib/queries/products";
 import ProductCard from "../../components/common/productCard/ProductCard";
 import ProductCardSkeleton from "../../components/common/productCard/ProductCardSkeleton";
 import { ProductType } from "@/types/product";
-
-const PAGE_SIZE = 10;
+import { PRODUCT_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/constants/product";
 
 export default function ProductList({
   initialProducts,
