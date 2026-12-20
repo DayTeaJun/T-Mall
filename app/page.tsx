@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { publicSupabase } from "@/lib/config/supabase/publicClient";
+import { getDiscountPercent } from "@/lib/utils/product";
 import { ProductType } from "@/types/product";
 import MainCarousel from "./_components/MainCarousel";
 import BestProductList from "./_components/BestProductList";
@@ -28,18 +29,6 @@ async function getCachedBestProductList(): Promise<ProductType[]> {
   if (error) return [];
 
   return (data ?? []) as unknown as ProductType[];
-}
-
-// DiscountProductList.tsx/lib/queries/products.ts의 getDiscountPercent와
-// 반드시 같은 로직으로 유지 ("use client" 모듈의 함수를 서버 컴포넌트에서
-// 직접 import하는 건 피하는 게 이 프로젝트의 기존 컨벤션)
-function getDiscountPercent(product: ProductType) {
-  if (!product.original_price || product.original_price <= product.price) {
-    return 0;
-  }
-  return Math.round(
-    ((product.original_price - product.price) / product.original_price) * 100,
-  );
 }
 
 // DiscountProductList.tsx와 동일한 구성 공유

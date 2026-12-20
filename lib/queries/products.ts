@@ -93,17 +93,6 @@ export function useBestSellersListQuery(
   };
 }
 
-// 실제 할인율(%) 계산 - discount_type이 fixed(정액)인 경우 discount_value가
-// 원 단위라서 percentage 상품과 그대로 비교/정렬할 수 없어 정가 대비 비율로 환산
-export function getDiscountPercent(product: ProductType) {
-  if (!product.original_price || product.original_price <= product.price) {
-    return 0;
-  }
-  return Math.round(
-    ((product.original_price - product.price) / product.original_price) * 100,
-  );
-}
-
 // 추천 상품 조회
 export async function getRelatedProducts(
   currentProductId: string,

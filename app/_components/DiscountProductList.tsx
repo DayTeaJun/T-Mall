@@ -9,11 +9,11 @@ import { ChevronLeft, ChevronRight, Heart, Percent } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import {
-  getDiscountPercent,
   useMyFavoriteIdsQuery,
   usePostFavoriteMutation,
   useDeleteFavoriteMutation,
 } from "@/lib/queries/products";
+import { getDiscountPercent } from "@/lib/utils/product";
 import { ProductType } from "@/types/product";
 
 function DiscountListRow({ product }: { product: ProductType }) {

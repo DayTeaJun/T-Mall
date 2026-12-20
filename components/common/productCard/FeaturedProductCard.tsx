@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ImageOff } from "lucide-react";
 import { ProductType } from "@/types/product";
-import { getDiscountPercent } from "@/lib/queries/products";
+import { getDiscountPercent } from "@/lib/utils/product";
 
 interface FeaturedProductCardProps {
   product: ProductType;
