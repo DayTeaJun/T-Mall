@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import {
   getDiscountPercent,
-  useDiscountProductListQuery,
   useMyFavoriteIdsQuery,
   usePostFavoriteMutation,
   useDeleteFavoriteMutation,
@@ -221,11 +220,12 @@ function DiscountCarouselMobile({
   );
 }
 
-export default function DiscountProductList() {
-  const { data, isLoading } = useDiscountProductListQuery();
-  const columns = data ?? [];
-
-  if (!isLoading && columns.length === 0) return null;
+export default function DiscountProductList({
+  columns,
+}: {
+  columns: { label: string; products: ProductType[] }[];
+}) {
+  if (columns.length === 0) return null;
 
   return (
     <section className="w-full mb-16">
@@ -239,38 +239,17 @@ export default function DiscountProductList() {
         </p>
       </div>
 
-      {isLoading ? (
-        <>
-          <div className="hidden lg:grid grid-cols-3 gap-6">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="flex flex-col gap-3">
-                <div className="aspect-[4/3] rounded-sm bg-gray-100 animate-pulse" />
-                <div className="h-[92px] rounded-sm bg-gray-100 animate-pulse" />
-                <div className="h-[92px] rounded-sm bg-gray-100 animate-pulse" />
-              </div>
-            ))}
-          </div>
-          <div className="lg:hidden flex flex-col gap-3">
-            <div className="aspect-[4/3] rounded-sm bg-gray-100 animate-pulse" />
-            <div className="h-[92px] rounded-sm bg-gray-100 animate-pulse" />
-            <div className="h-[92px] rounded-sm bg-gray-100 animate-pulse" />
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="hidden lg:grid grid-cols-3 gap-6">
-            {columns.map((col) => (
-              <DiscountColumn
-                key={col.label}
-                label={col.label}
-                products={col.products}
-              />
-            ))}
-          </div>
+      <div className="hidden lg:grid grid-cols-3 gap-6">
+        {columns.map((col) => (
+          <DiscountColumn
+            key={col.label}
+            label={col.label}
+            products={col.products}
+          />
+        ))}
+      </div>
 
-          <DiscountCarouselMobile columns={columns} />
-        </>
-      )}
+      <DiscountCarouselMobile columns={columns} />
     </section>
   );
 }

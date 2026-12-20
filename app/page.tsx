@@ -30,6 +30,59 @@ async function getCachedBestProductList(): Promise<ProductType[]> {
   return (data ?? []) as unknown as ProductType[];
 }
 
+// DiscountProductList.tsx/lib/queries/products.ts의 getDiscountPercent와
+// 반드시 같은 로직으로 유지 ("use client" 모듈의 함수를 서버 컴포넌트에서
+// 직접 import하는 건 피하는 게 이 프로젝트의 기존 컨벤션)
+function getDiscountPercent(product: ProductType) {
+  if (!product.original_price || product.original_price <= product.price) {
+    return 0;
+  }
+  return Math.round(
+    ((product.original_price - product.price) / product.original_price) * 100,
+  );
+}
+
+// DiscountProductList.tsx와 동일한 구성 공유
+const DISCOUNT_COLUMN_GROUPS: { label: string; categories: string[] }[] = [
+  { label: "의류", categories: ["의류"] },
+  { label: "신발", categories: ["신발"] },
+  { label: "가방·액세서리", categories: ["가방", "액세서리"] },
+];
+const DISCOUNT_CANDIDATE_POOL = 10;
+const DISCOUNT_ITEMS_PER_COLUMN = 2;
+
+// 할인 특가 섹션 - 역시 공개 데이터라 "use cache"로 60초간 재사용
+async function getCachedDiscountProductList(): Promise<
+  { label: string; products: ProductType[] }[]
+> {
+  "use cache";
+  cacheLife({ revalidate: 60 });
+
+  const results = await Promise.all(
+    DISCOUNT_COLUMN_GROUPS.map(async (group) => {
+      const { data, error } = await publicSupabase
+        .from("v_products_with_favorites")
+        .select("*")
+        .eq("deleted", false)
+        .gt("total_stock", 0)
+        .in("category", group.categories)
+        .not("discount_value", "is", null)
+        .order("discount_value", { ascending: false })
+        .limit(DISCOUNT_CANDIDATE_POOL);
+
+      if (error) return { label: group.label, products: [] };
+
+      const products = ((data ?? []) as unknown as ProductType[])
+        .sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a))
+        .slice(0, DISCOUNT_ITEMS_PER_COLUMN);
+
+      return { label: group.label, products };
+    }),
+  );
+
+  return results.filter((col) => col.products.length > 0);
+}
+
 // ProductList.tsx의 PAGE_SIZE와 반드시 같은 값으로 유지
 // ("use client" 모듈의 값은 서버 컴포넌트에서 직접 import해 쓰면 런타임에
 // 실제 값이 아닌 참조 placeholder로 치환되어 NaN이 되는 문제가 있어 분리함)
@@ -58,7 +111,8 @@ async function getCachedProductAllToMain(): Promise<{
 }
 
 export default async function Home() {
-  const [bestProducts, productListPage1] = await Promise.all([
+  const [discountColumns, bestProducts, productListPage1] = await Promise.all([
+    getCachedDiscountProductList(),
     getCachedBestProductList(),
     getCachedProductAllToMain(),
   ]);
@@ -88,7 +142,7 @@ export default async function Home() {
         </div>
 
         <div className="flex flex-col gap-16">
-          <DiscountProductList />
+          <DiscountProductList columns={discountColumns} />
 
           <BestProductList products={bestProducts} />
 
