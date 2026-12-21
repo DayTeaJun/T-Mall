@@ -123,7 +123,19 @@ SEO가 되고 안 되고를 가르는 진짜 기준은 "정적(SSG)이냐 동적
   - 공통 패턴: `app/(admin)/layout.tsx`·`mypage/layout.tsx`처럼 레이아웃이 직접 `getServerSession()`을 호출하던 것, `QuickPanel`/`MobileBottomTabBar`가 전역으로 `usePathname()`을 쓰던 것, `order-list`/`onboarding`/`product-review/[id]`/`manage/edit/[id]`/`manage/user/[id]`/`inquiry` 계열 페이지가 `params`를 직접 await하던 것까지 — 전부 "데이터/훅을 읽는 async 컴포넌트를 분리 → `<Suspense fallback={null}>`로 감싸기" 하나의 패턴으로 해결됩니다. 상세 diff는 세션 중 만든 HTML 기록 참고(로컬 전용, 이 문서엔 요약만 남김).
 - **`"use cache"`는 이 값들을 캐싱하는 게 아님 — 오히려 반대**: 공식 문서에 "Cached functions and components cannot access runtime APIs like `cookies()`, `headers()`, or `searchParams`"라고 명시돼 있습니다. 즉 `"use cache"` 스코프 안에서는 쿠키/세션/pathname 같은 "요청마다 다른 값"을 아예 읽을 수조차 없습니다. 빌드 시점에 "미리 구워지는" 건 `cacheComponents`가 켜졌을 때 생기는 **정적 shell(prerendering)** — 즉 이 unstable 값들을 안 읽는 나머지 페이지 부분이고, `"use cache"`는 완전히 별개로 **"DB 쿼리처럼 느리지만 누구에게 보여줘도 똑같은, 공개된 데이터"**를 캐싱하는 용도입니다. 실제로 `/products/[id]`의 공개 데이터 조회(`getCachedProductDetail`)를 옛날 방식(`unstable_cache` + `revalidate: 60`)에서 `"use cache"` + `cacheLife({ revalidate: 60 })`로 전환해 이 구분을 직접 확인했습니다. (참고: 마이그레이션 가이드에 따르면 `unstable_cache`는 Cache Components를 켜도 변경 없이 그대로 동작하므로, 이 전환은 필수가 아니라 새 방식을 미리 검증해본 것이었습니다.)
 - **결과**: `npm run build` exit 0, 55개 라우트 전부 `◐ (Partial Prerender)` 확인.
-- **남은 한계(원래 목표였던 "홈페이지 ISR"은 아직 미달성)**: 홈(`/`)의 `BestProductList`/`DiscountProductList`/`ProductList`는 전부 `"use client"` + React Query로 **브라우저에서 직접 Supabase를 호출**하는 구조입니다 — 서버에서 실행되는 코드가 아예 없어서 `"use cache"`를 붙일 대상 자체가 없습니다. 이 구조를 서버 컴포넌트로 바꾸지 않는 한 홈페이지를 ISR화할 수 없고, 이 리팩터링은 범위가 더 커서 보류 상태입니다.
+- **(2026-12-20 갱신) 아래 "홈페이지 ISR 확장"에서 실제로 적용 완료** — 당시엔 미달성이었지만, `BestProductList`/`DiscountProductList`/`ProductList`를 전부 서버 `"use cache"` 조회로 전환했습니다.
+
+### 홈페이지 ISR 확장, 그리고 react-query `initialData`가 정적 셸을 깨는 경우 (2026-12-18~20, 커밋 `c815f33`~`72036ad`)
+
+바로 위에서 보류했던 홈페이지 ISR을 실제로 적용했습니다. `BestProductList`/`ProductList`/`DiscountProductList` 세 섹션 모두 `"use client"` 컴포넌트 안에서 react-query 훅(`useBestProductListQuery` 등)으로 브라우저가 직접 Supabase를 호출하던 구조였는데, `app/page.tsx`(서버 컴포넌트)에 `"use cache"` + `cacheLife({ revalidate: 60 })`로 감싼 조회 함수를 각각 만들고, 그 결과를 client 컴포넌트에 props로 전달하도록 바꿨습니다. `products/[id]`에서 이미 썼던 "서버가 미리 조회해서 초기값으로 내려주기" 패턴을 그대로 홈에 옮긴 것입니다.
+
+**`BestProductList`/`DiscountProductList`는 수월했습니다** — react-query 훅 자체를 완전히 제거하고 그냥 props로 데이터를 받게 바꾸면 끝났습니다(둘 다 "더보기" 같은 추가 조회가 없는 고정 목록이라서). 찜(하트) 여부처럼 유저별 데이터는 각 행(`ProductCard`/`DiscountListRow`)이 이미 `useMyFavoriteIdsQuery`로 따로 조회하고 있어서 전혀 안 건드렸습니다.
+
+**`ProductList`("추천 상품", "더보기" 페이지네이션)에서 빌드 에러를 만났습니다**: `useProductAllToMainQuery`에 react-query의 `initialData` 옵션을 추가해서 1페이지는 서버가 내려준 값을 쓰고 2페이지부터는 기존처럼 브라우저에서 조회하도록 했는데, `npm run build`가 `Error: Route "/": Next.js encountered the unstable value Date.now() in a Client Component`로 실패했습니다. 스택트레이스를 따라가 보니 `useQuery` 내부에서였습니다 — `initialData`를 주면 react-query가 그 쿼리를 **렌더링되는 바로 그 순간에 동기적으로 "성공" 상태로 확정**하면서 `dataUpdatedAt`에 `Date.now()`를 기록합니다. 문제는 `<ProductList>`가 Suspense 경계 없이 홈의 정적 셸에 바로 포함돼 있었다는 점입니다 — Cache Components는 정적 셸에 포함되는 모든 값이 "매번 같아야" 한다고 가정하는데, `Date.now()`는 호출할 때마다 다르니 이 가정이 깨진 겁니다. `BestProductList`/`DiscountProductList`는 `initialData`를 안 썼어서(혹은 쓴 쿼리가 없어서) 이 문제가 아예 발생하지 않았습니다.
+
+**해결**: `<ProductList>` 호출부를 `<Suspense fallback={null}>`로 감쌌습니다. 실제로 뭔가를 기다리는 건 아닙니다(데이터는 이미 서버에서 다 조회해서 props로 들고 있음) — "이 하위 트리는 정적 셸이 아니라 매 요청 동적으로 처리하라"는 Next.js에 대한 신호로만 쓴 것입니다. 이렇게 고친 뒤 `npm run build`가 다시 통과했고, 홈 라우트(`/`)는 빌드 결과 표에 `Revalidate: 1m`으로 명시적으로 뜹니다 — 단, 이 컬럼은 `/products/[id]`처럼 파라미터가 있는 동적 라우트에는 안 뜨고, 홈처럼 파라미터 없는 라우트에만 표시된다는 것도 이번에 확인했습니다.
+
+**부수적으로 정리한 것(커밋 `c63f2a6`/`3eb3e9f`)**: 위 작업 중 "`"use client"` 모듈의 값/함수를 서버 컴포넌트에서 직접 import하면 placeholder로 치환되는 문제"를 피하려고 `getDiscountPercent`/`PAGE_SIZE` 계열을 또다시 로컬에 복제하려다가, 아예 `"use client"`가 없는 중립 공유 파일로 옮기는 쪽으로 방향을 바꿨습니다. 순수 함수는 `lib/utils/product.ts`, 리터럴 상수는 `lib/constants/product.ts`(기존 `lib/constants/categories.ts`와 같은 결)로 분리해서, 서버/클라이언트 양쪽이 복제 없이 같은 파일을 import하도록 정리했습니다.
 
 ### Next.js 16 업그레이드를 위한 안전망 — Playwright E2E 스모크 테스트 도입
 
