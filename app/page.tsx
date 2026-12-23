@@ -27,9 +27,11 @@ async function getCachedBestProductList(): Promise<ProductType[]> {
     .order("sales_count", { ascending: false })
     .limit(8);
 
-  if (error) return [];
+  // 조회 실패를 빈 배열로 넘기면 "상품 없음"으로 캐시되므로, 실패 시에는 throw
+  // (아래 두 함수도 동일)
+  if (error) throw new Error(`실시간 베스트 조회 실패: ${error.message}`);
 
-  return (data ?? []) as unknown as ProductType[];
+  return data as unknown as ProductType[];
 }
 
 // DiscountProductList.tsx와 동일한 구성 공유
@@ -60,9 +62,9 @@ async function getCachedDiscountProductList(): Promise<
         .order("discount_value", { ascending: false })
         .limit(DISCOUNT_CANDIDATE_POOL);
 
-      if (error) return { label: group.label, products: [] };
+      if (error) throw new Error(`할인 특가 조회 실패: ${error.message}`);
 
-      const products = ((data ?? []) as unknown as ProductType[])
+      const products = (data as unknown as ProductType[])
         .sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a))
         .slice(0, DISCOUNT_ITEMS_PER_COLUMN);
 
@@ -90,9 +92,9 @@ async function getCachedProductAllToMain(): Promise<{
     .order("created_at", { ascending: false })
     .range(0, PRODUCT_LIST_PAGE_SIZE - 1);
 
-  if (error) return { data: [], count: 0 };
+  if (error) throw new Error(`추천 상품 조회 실패: ${error.message}`);
 
-  return { data: (data ?? []) as unknown as ProductType[], count: count ?? 0 };
+  return { data: data as unknown as ProductType[], count: count ?? 0 };
 }
 
 export default async function Home() {
