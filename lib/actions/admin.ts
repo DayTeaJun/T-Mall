@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import {
   CreateProductType,
   ProductUpdateType,
@@ -7,6 +8,8 @@ import {
 } from "@/types/product";
 import { createActionSupabaseClient } from "../config/supabase/server/server";
 import { extractFilePathFromUrl } from "../utils/supabaseStorageUtils";
+import { getProductCacheTag } from "../utils/product";
+import { PRODUCT_LIST_CACHE_TAG } from "../constants/product";
 import { createClient } from "@supabase/supabase-js";
 
 // 상품 등록
@@ -73,6 +76,8 @@ export async function createProduct({
     throw new Error(`상세 이미지 등록 실패: ${detailError.message}`);
   }
 
+  updateTag(PRODUCT_LIST_CACHE_TAG);
+
   return product;
 }
 
@@ -100,6 +105,9 @@ export async function deleteProduct({
   if (productDeleteError) {
     throw new Error("상품 삭제 실패: " + productDeleteError.message);
   }
+
+  updateTag(PRODUCT_LIST_CACHE_TAG);
+  updateTag(getProductCacheTag(productId));
 }
 
 // 상품 수정
@@ -263,6 +271,10 @@ export async function updateProduct({
       throw new Error("상세 이미지 저장 실패: " + insertError.message);
     }
   }
+
+  // 60초를 기다리지 않고 바로 반영되도록 캐시된 목록/상세를 비움
+  updateTag(PRODUCT_LIST_CACHE_TAG);
+  updateTag(getProductCacheTag(id));
 
   return data;
 }

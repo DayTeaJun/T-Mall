@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import ProductImageSection from "./_components/section/ProductImageSection";
 import ShareButton from "@/components/common/buttons/ShareBtn";
 import ProductPurchaseSection from "./_components/section/ProductPurchaseSection";
@@ -10,6 +10,7 @@ import {
   PRODUCT_REVIEWS_PAGE_SIZE,
   PRODUCT_INQUIRY_PAGE_SIZE,
 } from "@/lib/constants/product";
+import { getProductCacheTag } from "@/lib/utils/product";
 import Image from "next/image";
 import BookmarkBtn from "@/components/common/buttons/BookmarkBtn";
 import ProductTabs from "./_components/ProductTabs";
@@ -23,6 +24,7 @@ import ReviewsSection from "./_components/review/ReviewsSection";
 async function getCachedProductDetail(id: string) {
   "use cache";
   cacheLife({ revalidate: 60 });
+  cacheTag(getProductCacheTag(id));
 
   const { data: product, error } = await publicSupabase
     .from("products")

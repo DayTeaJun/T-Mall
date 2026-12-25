@@ -14,3 +14,8 @@ export function getDiscountPercent(product: ProductType) {
     ((product.original_price - product.price) / product.original_price) * 100,
   );
 }
+
+// 상품 상세 캐시("use cache")의 태그 - 상품별로 따로 비울 수 있게 id를 포함
+export function getProductCacheTag(id: string) {
+  return `product-${id}`;
+}

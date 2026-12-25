@@ -1,8 +1,11 @@
 import { Suspense } from "react";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { publicSupabase } from "@/lib/config/supabase/publicClient";
 import { getDiscountPercent } from "@/lib/utils/product";
-import { PRODUCT_LIST_PAGE_SIZE } from "@/lib/constants/product";
+import {
+  PRODUCT_LIST_CACHE_TAG,
+  PRODUCT_LIST_PAGE_SIZE,
+} from "@/lib/constants/product";
 import { ProductType } from "@/types/product";
 import MainCarousel from "./_components/MainCarousel";
 import BestProductList from "./_components/BestProductList";
@@ -18,6 +21,7 @@ import MiddleBanner from "./_components/MiddleBanner";
 async function getCachedBestProductList(): Promise<ProductType[]> {
   "use cache";
   cacheLife({ revalidate: 60 });
+  cacheTag(PRODUCT_LIST_CACHE_TAG);
 
   const { data, error } = await publicSupabase
     .from("v_products_with_favorites")
@@ -49,6 +53,7 @@ async function getCachedDiscountProductList(): Promise<
 > {
   "use cache";
   cacheLife({ revalidate: 60 });
+  cacheTag(PRODUCT_LIST_CACHE_TAG);
 
   const results = await Promise.all(
     DISCOUNT_COLUMN_GROUPS.map(async (group) => {
@@ -83,6 +88,7 @@ async function getCachedProductAllToMain(): Promise<{
 }> {
   "use cache";
   cacheLife({ revalidate: 60 });
+  cacheTag(PRODUCT_LIST_CACHE_TAG);
 
   const { data, count, error } = await publicSupabase
     .from("v_products_with_favorites")

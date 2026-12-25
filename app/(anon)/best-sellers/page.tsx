@@ -1,5 +1,6 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { publicSupabase } from "@/lib/config/supabase/publicClient";
+import { PRODUCT_LIST_CACHE_TAG } from "@/lib/constants/product";
 import { ProductType } from "@/types/product";
 import ProductCard from "@/components/common/productCard/ProductCard";
 import FeaturedProductCard from "@/components/common/productCard/FeaturedProductCard";
@@ -10,6 +11,7 @@ const FEATURED_COUNT = 3;
 async function getCachedBestSellers(): Promise<ProductType[]> {
   "use cache";
   cacheLife({ revalidate: 60 });
+  cacheTag(PRODUCT_LIST_CACHE_TAG);
 
   const { data, error } = await publicSupabase
     .from("v_products_with_favorites")
