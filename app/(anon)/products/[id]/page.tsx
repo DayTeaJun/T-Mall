@@ -31,9 +31,14 @@ async function getCachedProductDetail(id: string) {
     .select("*")
     .eq("id", id)
     .eq("deleted", false)
-    .single();
+    .maybeSingle();
 
-  if (!product || error) return null;
+  // 주소의 id가 uuid 형식이 아니면(22P02) 없는 상품으로 처리.
+  // 그 외 조회 실패까지 null로 넘기면 "상품 없음"이 캐시되므로 throw
+  if (error && error.code !== "22P02") {
+    throw new Error(`상품 상세 조회 실패: ${error.message}`);
+  }
+  if (!product) return null;
 
   const { data: detailImages } = await publicSupabase
     .from("product_images")
