@@ -1,20 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
-export default function ErrorPage({
-  error,
-  retry,
-}: {
-  error: unknown;
-  retry: () => void;
-}) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
+export default function ErrorPage({ retry }: { retry: () => void }) {
   return (
     <div className="text-center px-4 py-20 flex flex-col items-center justify-center gap-6">
       <TriangleAlert size={100} className="text-yellow-500 mb-5" />
