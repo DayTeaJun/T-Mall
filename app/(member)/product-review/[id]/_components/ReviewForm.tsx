@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useDetailImagePreview } from "@/hooks/useImagePreview";
 import { createBrowserSupabaseClient } from "@/lib/config/supabase/client";
 import { uploadImageToStorage } from "@/lib/queries/storage";
+import { updateProductRatingMap } from "@/lib/actions/review";
 import { ProductType } from "@/types/product";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -76,29 +77,11 @@ function ReviewForm({ product }: { product: ProductType }) {
       return;
     }
 
-    const { data: productData } = await supabase
-      .from("products")
-      .select("rating_map")
-      .eq("id", product.id)
-      .single();
-
-    const currentMap = (productData?.rating_map ?? {}) as Record<
-      string,
-      number
-    >;
-
-    const updatedRatingMap = {
-      ...currentMap,
-      [user.id]: ratingValue,
-    };
-
-    // 3. products 테이블 업데이트
-    const { error: updateError } = await supabase
-      .from("products")
-      .update({ rating_map: updatedRatingMap })
-      .eq("id", product.id);
-
-    if (updateError) {
+    // 2. rating_map 갱신 - 캐시 무효화(updateTag)는 Server Function에서만
+    // 가능해서 이 부분만 서버 액션으로 처리
+    try {
+      await updateProductRatingMap(product.id, ratingValue);
+    } catch {
       toast.error("상품 정보 업데이트 실패");
       return;
     }

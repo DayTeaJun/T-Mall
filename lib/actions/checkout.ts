@@ -1,6 +1,9 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { createActionSupabaseClient } from "../config/supabase/server/server";
+import { getProductCacheTag } from "../utils/product";
+import { PRODUCT_LIST_CACHE_TAG } from "../constants/product";
 
 interface ConfirmOrderItemInput {
   productId: string;
@@ -268,6 +271,13 @@ export async function confirmOrder(
     if (stockError) {
       throw new Error("재고 업데이트 중 오류가 발생했습니다.");
     }
+
+    // 재고/판매수량이 바뀌었으므로 품절 여부가 바로 반영되도록 캐시를 비움
+    updateTag(getProductCacheTag(productId));
+  }
+
+  if (deductionsByProduct.size > 0) {
+    updateTag(PRODUCT_LIST_CACHE_TAG);
   }
 
   // 10. 장바구니에서 결제한 경우, 구매한 항목을 장바구니에서 제거
@@ -301,12 +311,25 @@ export async function cancelOrderItem(
     throw new Error("사용자 인증에 실패하였습니다.");
   }
 
+  // 캐시 무효화에 쓸 product_id를 RPC 실행 전에 미리 조회해둠 (RPC는 orderId만 반환)
+  const { data: orderItem } = await supabase
+    .from("order_items")
+    .select("product_id")
+    .eq("id", orderItemId)
+    .maybeSingle();
+
   const { data: orderId, error } = await supabase.rpc("cancel_order_item", {
     p_order_item_id: orderItemId,
   });
 
   if (error || !orderId) {
     throw new Error(error?.message || "주문 취소 처리에 실패했습니다.");
+  }
+
+  // 재고가 복원되었으므로 품절 여부가 바로 반영되도록 캐시를 비움
+  if (orderItem?.product_id) {
+    updateTag(getProductCacheTag(orderItem.product_id));
+    updateTag(PRODUCT_LIST_CACHE_TAG);
   }
 
   return { orderId };
