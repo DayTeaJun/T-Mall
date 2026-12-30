@@ -34,7 +34,9 @@ async function Header() {
               <Headset size={16} className="hidden sm:block" />
             </Link>
 
-            <NotificationLinkBtn />
+            <Suspense fallback={null}>
+              <NotificationLinkBtn />
+            </Suspense>
           </div>
         </div>
 

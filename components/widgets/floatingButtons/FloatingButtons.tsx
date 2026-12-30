@@ -1,18 +1,12 @@
-"use client";
+import { createServerSupabaseClient } from "@/lib/config/supabase/server/server";
+import FloatingButtonsClient from "./FloatingButtonsClient";
 
-import { useAuthStore } from "@/lib/store/useAuthStore";
-import ChattingBtn from "./ChattingBtn";
-import TopBtn from "./TopBtn";
+export default async function FloatingButtons() {
+  const supabase = await createServerSupabaseClient();
 
-function FloatingButtons() {
-  const { user } = useAuthStore();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  return (
-    <div className="hidden sm:flex fixed bottom-5 right-5 z-50 items-center gap-4">
-      <TopBtn />
-      {user && <ChattingBtn />}
-    </div>
-  );
+  return <FloatingButtonsClient isLoggedIn={!!user} />;
 }
-
-export default FloatingButtons;

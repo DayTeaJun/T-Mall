@@ -23,7 +23,9 @@ function LayoutSection({ children }: Props) {
       <Suspense fallback={null}>
         <MobileBottomTabBar />
       </Suspense>
-      <FloatingButtons />
+      <Suspense fallback={null}>
+        <FloatingButtons />
+      </Suspense>
     </>
   );
 }
